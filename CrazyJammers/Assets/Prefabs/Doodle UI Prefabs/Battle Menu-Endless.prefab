@@ -13031,6 +13031,7 @@ MonoBehaviour:
   quoteBoxManager: {fileID: 0}
   mainMenuManager: {fileID: 0}
   quoteNum: 0
+  typeSpeed: 0.01
   startInstantly: 0
   FirstMatch: 0
   mainMenu: 0
@@ -13062,6 +13063,9 @@ MonoBehaviour:
   hasUsedItemThisTurn: 0
   freeItemActionActive: 0
   shopSceneName: ShopScene
+  endlessUnlockNotifOverlay: {fileID: 0}
+  shopUnlockNotifCard: {fileID: 0}
+  endlessUnlockNotifDelay: 1.5
 --- !u!1 &6999229685243334273
 GameObject:
   m_ObjectHideFlags: 0
@@ -15496,7 +15500,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 10, y: 277.37}
+  m_AnchoredPosition: {x: 42, y: 277.37}
   m_SizeDelta: {x: -866.8283, y: -586.19}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &414617777025801078
