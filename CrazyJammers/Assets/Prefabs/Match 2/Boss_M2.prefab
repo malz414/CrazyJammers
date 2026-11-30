@@ -97,8 +97,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   characterName: Boss
-  maxHealth: 700
-  currentHealth: 700
+  maxHealth: 775
+  currentHealth: 775
   barrierCount: 0
   burning: 0
   bideBuff: 0
