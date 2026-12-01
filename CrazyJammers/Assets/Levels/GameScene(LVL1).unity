@@ -5807,10 +5807,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 6279387072114563090, guid: 30cd43739cee4f549a2210f0f31d1e62, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: 26.676025
-      objectReference: {fileID: 0}
     - target: {fileID: 8682172288566515016, guid: 30cd43739cee4f549a2210f0f31d1e62, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
@@ -5826,10 +5822,6 @@ PrefabInstance:
     - target: {fileID: 8682172288566515016, guid: 30cd43739cee4f549a2210f0f31d1e62, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_StringArgument
       value: GameScene(LVL2)
-      objectReference: {fileID: 0}
-    - target: {fileID: 8797814801018262868, guid: 30cd43739cee4f549a2210f0f31d1e62, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: -0.77246094
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
