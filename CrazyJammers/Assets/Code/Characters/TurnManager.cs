@@ -1070,8 +1070,15 @@ public class TurnManager : MonoBehaviour
 
                 if (enemyAttack.attributes.Contains("Triple"))
                 {
-                    handledEnemyTripleLoop = true;
                     bool canParalyzeFromTriple = !(currentGameMode == GameMode.Endless && currentTurn == 1);
+
+                    if (canParalyzeFromTriple && UnityEngine.Random.value <= .1f && hero.GetParalysisTurnsRemaining() <= 0 && hero.burning <= 0)
+                    {
+                        hero.ApplyParalysis(5, true);
+                        blurbEvent.Set($"Boss has been paralyzed by {enemyAttack.attackName}!");
+                        EventBus.Publish(blurbEvent);
+                        usedMove1.text = $"Boss has been paralyzed by {enemyAttack.attackName}!";
+                    }
 
                     float yRotationOffset = -90f;
                     switch (i)
@@ -1082,51 +1089,11 @@ public class TurnManager : MonoBehaviour
                         case 3: yRotationOffset = -115f; break;
                     }
 
-                    for (int hit = 0; hit < 3; hit++)
-                    {
-                        if (!isBattleActive || hero == null || hero.currentHealth <= 0) break;
-
-                        int hitDamage = CalculateEnemyDamage(enemy, enemyAttack);
-                        hero.TakeDamage(hitDamage);
-
-                        // 1. Attack VFX/SFX: play -> stop particles/audio -> destroy before hit/next shot
-                        yield return StartCoroutine(PlayAndDestroyEffectRoutine(
-                            tripleAttack,
-                            enemy.transform,
-                            singleEnemyTripleShotDuration,
-                            null,
-                            0f,
-                            yRotationOffset,
-                            null
-                        ));
-
-                        if (!isBattleActive || hero == null || hero.currentHealth <= 0) break;
-
-                        // 2. Hit VFX/SFX: play -> stop particles/audio -> destroy before next shot
-                        yield return StartCoroutine(PlayAndDestroyEffectRoutine(
-                            tripleHit,
-                            hero.transform,
-                            singleEnemyTripleShotDuration,
-                            null,
-                            1.5f,
-                            null,
-                            null
-                        ));
-
-                        if (canParalyzeFromTriple && UnityEngine.Random.value <= .1f && hero.GetParalysisTurnsRemaining() <= 0 && hero.burning <= 0)
-                        {
-                            hero.ApplyParalysis(5, true);
-                            blurbEvent.Set($"Boss has been paralyzed by {enemyAttack.attackName}!");
-                            EventBus.Publish(blurbEvent);
-                            usedMove1.text = $"Boss has been paralyzed by {enemyAttack.attackName}!";
-                        }
-                    }
+                    ApplyEffectWithDelay(tripleAttack, enemy.transform, 0f, 3.0f, null, 0f, yRotationOffset);
+                    ApplyEffectWithDelay(tripleHit, hero.transform, .5f, 3.0f, null, 1.5f);
                 }
 
-                if (!handledEnemyTripleLoop)
-                {
-                    hero.TakeDamage(CalculateEnemyDamage(enemy, enemyAttack));
-                }
+                hero.TakeDamage(CalculateEnemyDamage(enemy, enemyAttack));
 
                 blurbEvent.Set($"{enemy.characterName} used {enemyAttack.attackName}!");
                 EventBus.Publish(blurbEvent);
@@ -1844,47 +1811,30 @@ public class TurnManager : MonoBehaviour
                 Debug.Log($"[ATTACK DIAGNOSTIC] Hero -> {targetEnemy.characterName} (Hit {strike + 1}/{totalStrikes}) | Base Dmg: {baseDamage} | Bide Active: {(bideAttribute > 0)} | Bide Multiplier: {hero.bideLevel} | Upgrade Mult: {upgradeMultiplier} | Crit Hit: {isCrit} | Final Outgoing Dmg: {damage}");
 
                 if (isTriple)
+            {
+                hero.Init(popupPrefab);
+
+                if (UnityEngine.Random.value <= .1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
                 {
-                    hero.Init(popupPrefab);
-
-                    if (UnityEngine.Random.value <= .1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
+                    targetEnemy.ApplyParalysis(5, false);
+                    if (!paralyzedNames.Contains(targetEnemy.characterName))
                     {
-                        targetEnemy.ApplyParalysis(5, false);
-                        if (!paralyzedNames.Contains(targetEnemy.characterName))
-                        {
-                            paralyzedNames.Add(targetEnemy.characterName);
-                        }
+                        paralyzedNames.Add(targetEnemy.characterName);
                     }
-
-                    float yRotationOffset = 0f;
-                    switch (currentTargetIndex)
-                    {
-                        case 0: yRotationOffset = 115f; break;
-                        case 1: yRotationOffset = 110f; break;
-                        case 2: yRotationOffset = 90f; break;
-                        case 3: yRotationOffset = 70f; break;
-                    }
-
-                    yield return StartCoroutine(PlayAndDestroyEffectRoutine(
-                        tripleAttack,
-                        hero.transform,
-                        singleTripleShotDuration,
-                        null,
-                        0f,
-                        yRotationOffset,
-                        null
-                    ));
-
-                    yield return StartCoroutine(PlayAndDestroyEffectRoutine(
-                        tripleHit,
-                        targetEnemy.transform,
-                        singleTripleShotDuration,
-                        null,
-                        1.5f,
-                        null,
-                        null
-                    ));
                 }
+
+                float yRotationOffset = 0f;
+                switch (currentTargetIndex)
+                {
+                    case 0: yRotationOffset = 115f; break;
+                    case 1: yRotationOffset = 110f; break;
+                    case 2: yRotationOffset = 90f; break;
+                    case 3: yRotationOffset = 70f; break;
+                }
+
+                ApplyEffectWithDelay(tripleAttack, hero.transform, 0f, 3.0f, null, 0f, yRotationOffset);
+                ApplyEffectWithDelay(tripleHit, targetEnemy.transform, .5f, 3.0f, null, 1.5f);
+            }
 
                 if (isBurn)
                 {
