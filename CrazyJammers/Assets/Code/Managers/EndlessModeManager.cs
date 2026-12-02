@@ -433,22 +433,12 @@ public class EndlessModeManager : MonoBehaviour
         return sessionInventory.ContainsKey(itemId) ? sessionInventory[itemId] : 0;
     }
 
-    public void OnEndlessRunEnded(int earnedGald, int finalScore)
+    public void OnEndlessRunEnded(int earnedGald, int finalScore = 0)
     {
-        if (earnedGald > 0)
-        {
-            EndlessShopData.AddGald(earnedGald);
-        }
+        EndlessShopData.AddGald(earnedGald);
 
-        bool rankedUp = EndlessRankData.EvaluateRunScore(
-            finalScore,
-            out int previousRank,
-            out int newRank,
-            out System.Collections.Generic.List<BadgeId> newlyUnlockedBadges
-        );
-
-        Debug.Log($"[RankDebug] Run Score: {finalScore} | RankedUp: {rankedUp} | Rank: {previousRank} -> {newRank} | Unlocked Badges: {newlyUnlockedBadges.Count}");
-    
+        wasShopAlreadyUnlockedThisRun = EndlessShopData.IsShopUnlocked;
+        EndlessShopData.IsShopUnlocked = true;
 
 #if USE_CRAZYGAMES
         if (CrazySDK.IsAvailable && finalScore > 0)
