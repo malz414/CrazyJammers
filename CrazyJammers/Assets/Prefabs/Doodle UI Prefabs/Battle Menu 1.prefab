@@ -2205,7 +2205,7 @@ MonoBehaviour:
   buttonType: 0
   updateMainDescriptionBox: 0
   descText: {fileID: 5484620246313956202}
-  text: Power up your moves and gain some defence
+  text: Power up your moves and gain some defense.
   textNo: You have to wait a bit before you can use bide again
 --- !u!114 &482205413266395863
 MonoBehaviour:
@@ -2640,7 +2640,7 @@ MonoBehaviour:
   buttonType: 0
   updateMainDescriptionBox: 0
   descText: {fileID: 5484620246313956202}
-  text: Select an item to support you in this battle
+  text: Select an item to support you.
   textNo: 
 --- !u!1 &1737000829447573938
 GameObject:
@@ -5412,7 +5412,7 @@ MonoBehaviour:
   buttonType: 0
   updateMainDescriptionBox: 0
   descText: {fileID: 5484620246313956202}
-  text: Remix the of your enemies to create a stronger one
+  text: Combine your enemies' move into a stronger one.
   textNo: 
 --- !u!1 &3157046335228800047
 GameObject:
@@ -12874,6 +12874,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   introText: []
+  endlessIntroText: []
   enemyQuote: []
   category: 1
   fadeScreen: {fileID: 1906468847347737305}
@@ -12883,8 +12884,10 @@ MonoBehaviour:
   quoteBoxManager: {fileID: 0}
   mainMenuManager: {fileID: 0}
   quoteNum: 0
+  typeSpeed: 0.01
   startInstantly: 0
   FirstMatch: 0
+  firstEndlessRun: 0
   mainMenu: 0
   sequenceTransition: {fileID: 0}
 --- !u!114 &1138676559966516534
@@ -12915,6 +12918,8 @@ MonoBehaviour:
   freeItemActionActive: 0
   shopSceneName: ShopScene
   endlessUnlockNotifOverlay: {fileID: 0}
+  shopUnlockNotifCard: {fileID: 0}
+  endlessUnlockNotifDelay: 1.5
 --- !u!1 &6999229685243334273
 GameObject:
   m_ObjectHideFlags: 0

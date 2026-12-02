@@ -1870,7 +1870,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   characterName: Archer
-  maxHealth: 1
+  maxHealth: 165
   currentHealth: 0
   barrierCount: 0
   burning: 0

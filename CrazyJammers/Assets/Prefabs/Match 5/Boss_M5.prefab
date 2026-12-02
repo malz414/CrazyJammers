@@ -109,7 +109,7 @@ MonoBehaviour:
   currentAttack: {fileID: 11400000, guid: 3687350894a4c0142b0993f34a1ae24d, type: 2}
   allAttacks: []
   bideLevel: 1
-  bideLevelBase: 1
+  bideLevelBase: 3
   bideUses: 0
   dead: 0
   originalY: 0

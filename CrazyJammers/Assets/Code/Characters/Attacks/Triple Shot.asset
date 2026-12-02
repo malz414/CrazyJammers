@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Triple Shot
   m_EditorClassIdentifier: 
   attackName: Triple Shot
-  attackDescription: 
+  attackDescription: Deals a moderate amount of damage. Has a small chance of inflicting
+    paralysis.
   baseDamage: 10
   upgradeLevel: 0
   attributes:
