@@ -125,6 +125,8 @@ public class TurnManager : MonoBehaviour
     [Tooltip("Placeholder VFX for the Ultimate Attack (if empty, uses fire + slash crater VFX).")]
     [SerializeField] private GameObject ultimateAttackVFX;
     private bool isExecutingUltimate = false;
+    private bool pendingArcherPostUltimate = false;
+    private int remainingArcherPostUltimateTargets = 0;
 
     // Runtime Wave Tracking
     private int enemiesSpawnedInCurrentWave = 0;
@@ -481,6 +483,17 @@ public class TurnManager : MonoBehaviour
         if (target != null) target.position = startPos;
     }
 
+        private void LogActiveBadgesOnMatchStart()
+    {
+        Debug.Log(
+            $"[BadgeDebug] Match Start (Mode={currentGameMode}, Match={currentMatchNumber}, Rank={EndlessRankData.CurrentRank}) | " +
+            $"Survive={EndlessRankData.IsActive(BadgeId.Survive)} | " +
+            $"Drop={EndlessRankData.IsActive(BadgeId.Drop)} | " +
+            $"Bide={EndlessRankData.IsActive(BadgeId.Bide)} | " +
+            $"Move={EndlessRankData.IsActive(BadgeId.Move)} | " +
+            $"Archer={EndlessRankData.IsActive(BadgeId.Archer)}"
+        );
+    }
     public void StartBattle()
     {
         isEndingGame = false;
@@ -490,6 +503,7 @@ public class TurnManager : MonoBehaviour
         enemies = new List<Enemy> { null, null, null, null };
         aliveEnemies = new List<Enemy>();
         allEncounteredMoves.Clear();
+        LogActiveBadgesOnMatchStart();
 
         totalEnemiesKilled = 0;
         currentScore = 0;
@@ -548,6 +562,7 @@ public class TurnManager : MonoBehaviour
 
         GameObject bossObj = SpawnPrefabAtPosition(bossPrefab, bossSpawn);
         hero = bossObj.GetComponent<Hero>();
+        
         hero.bideLevel = heroBideLevelBase;
         hero.bideLevelBase = heroBideLevelBase;
         hero.Init(popupPrefab);
@@ -559,6 +574,13 @@ public class TurnManager : MonoBehaviour
         hero.RemoveBurns();
         hero.RemoveHeroBurns();
         hero.burning = 0;
+        if (EndlessRankData.IsActive(BadgeId.Drop) || EndlessRankData.IsActive(BadgeId.Max))
+        {
+            int bonusHp = Mathf.RoundToInt(hero.maxHealth * 0.25f);
+            hero.maxHealth += bonusHp;
+            hero.currentHealth = hero.maxHealth;
+            if (bossHUD != null) bossHUD.Init(hero);
+        }
 
         foreach (var obj in listOfObjectToDeactivateAtStartOfBattle)
         {
@@ -611,6 +633,20 @@ public class TurnManager : MonoBehaviour
 
         enemyHUDs[spawnIndex].Init(newEnemy);
         newEnemy.ResetOnSpawn();
+        if (pendingArcherPostUltimate && remainingArcherPostUltimateTargets > 0)
+        {
+            remainingArcherPostUltimateTargets--;
+            if (remainingArcherPostUltimateTargets <= 0)
+            {
+                pendingArcherPostUltimate = false;
+            }
+
+            if (UnityEngine.Random.value <= 0.30f)
+            {
+                newEnemy.ApplyParalysis(5, true);
+                Debug.Log($"[Archer Badge] {newEnemy.characterName} spawned paralyzed after Ultimate!");
+            }
+        }
 
         if (runDuration > 0f)
         {
@@ -1179,7 +1215,7 @@ public class TurnManager : MonoBehaviour
 
             enemyAttacksByIndex.Clear();
 
-            if (bideAttribute > 0 && hero.bideUses == 2)
+            if (bideAttribute > 0 && hero.bideUses >= 2)
             {
                 enemyAttacksByIndex.AddRange(allEncounteredMoves);
             }
@@ -1196,9 +1232,11 @@ public class TurnManager : MonoBehaviour
                     }
                 }
 
+                int movePoolLimit = EndlessRankData.IsActive(BadgeId.Move) ? 5 : 4;
+
                 foreach (var pastMove in allEncounteredMoves)
                 {
-                    if (enemyAttacksByIndex.Count >= 4) break;
+                    if (enemyAttacksByIndex.Count >= movePoolLimit) break;
 
                     if (!enemyAttacksByIndex.Contains(pastMove))
                     {
@@ -2570,6 +2608,12 @@ public void ReviveBoss()
         heroAniPlayed = false;
 
         isExecutingUltimate = false;
+
+        if (EndlessRankData.IsActive(BadgeId.Archer))
+        {
+            pendingArcherPostUltimate = true;
+            remainingArcherPostUltimateTargets = 4;
+        }
 
         if (isBattleActive) StartCoroutine(StartTurn());
     }

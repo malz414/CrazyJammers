@@ -26,6 +26,7 @@ public abstract class Character : MonoBehaviour
     private CharacterStatusUpdateEvent statusUpdateEvent;
     private DamageNumber popupPrefab;
     private const float DAMAGE_POPUP_LIFETIME = 1.5f;
+    private bool surviveBadgeTriggeredLastTime = false;
 
     protected virtual void Start()
     {
@@ -101,7 +102,10 @@ public abstract class Character : MonoBehaviour
 
         if (currentHealth <= 0)
         {
-            Die();
+            if (!TryPreventLethalDamage())
+            {
+                Die();
+            }
         }
         StartCoroutine(DoHitRoutine(damage));
     }
@@ -218,6 +222,10 @@ public abstract class Character : MonoBehaviour
 
         paralysisEffect = new ParalysisEffect(duration, enhanced);
         if (paraIcon != null) paraIcon.SetActive(true);
+    }
+    protected virtual bool TryPreventLethalDamage()
+    {
+        return false;
     }
 
     public bool CanAct()

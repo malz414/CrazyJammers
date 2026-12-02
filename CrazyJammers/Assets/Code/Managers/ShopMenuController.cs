@@ -47,6 +47,11 @@ public class ShopMenuController : MonoBehaviour
 
     // Key = shopCatalog index, Value = desired buy quantity (>= 1)
     private Dictionary<int, int> cartQuantities = new Dictionary<int, int>();
+    [Header("Badge Menu Groups")]
+[SerializeField] private GameObject preBadgeUnlockUIGroup;
+[SerializeField] private GameObject postBadgeUnlockUIGroup; 
+
+
 
     private void Start()
     {
@@ -55,6 +60,7 @@ public class ShopMenuController : MonoBehaviour
             shopUnlockNotifOverlay.SetActive(true);
             EndlessShopData.HasShownShopUnlockNotif = true;
         }
+        RefreshBadgeMenuVisibility();
 
         shopCatalog = EndlessShopData.GetShopCatalog();
         AutoBindRowButtons();
@@ -76,13 +82,7 @@ public class ShopMenuController : MonoBehaviour
 
    private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.R))
-        {
-            PlayerPrefs.DeleteAll();
-            PlayerPrefs.Save();
-            Debug.Log("[Debug] All PlayerPrefs Wiped! Restarting scene...");
-            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
-        }
+       
 
         // Temporary Click Raycast Debugger
         if (Input.GetMouseButtonDown(0) && EventSystem.current != null)
@@ -110,7 +110,27 @@ public class ShopMenuController : MonoBehaviour
             }
         }
     }
+    private void UpdateBadgeUnlockMenuState()
+    {
+        bool unlockedBadges = EndlessRankData.HasAnyUnlockedBadge();
 
+        if (postBadgeUnlockUIGroup != null)
+            postBadgeUnlockUIGroup.SetActive(unlockedBadges);
+
+        if (preBadgeUnlockUIGroup != null)
+            preBadgeUnlockUIGroup.SetActive(!unlockedBadges);
+    }
+
+private void RefreshBadgeMenuVisibility()
+{
+    bool hasUnlockedBadges = EndlessRankData.CurrentRank >= 1; // Rank 1 = 2,000+ score (Survive Badge)
+
+    if (postBadgeUnlockUIGroup != null)
+        postBadgeUnlockUIGroup.SetActive(hasUnlockedBadges);
+
+    if (preBadgeUnlockUIGroup != null)
+        preBadgeUnlockUIGroup.SetActive(!hasUnlockedBadges);
+}
     private Transform FindChildRecursive(Transform parent, string targetName)
     {
         foreach (Transform child in parent)
