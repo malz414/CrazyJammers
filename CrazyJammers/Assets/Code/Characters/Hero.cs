@@ -15,6 +15,7 @@ public class Hero : Character
     
     public Vector3 startPosition;
     public Quaternion startRotation;
+    private bool surviveBadgeTriggeredLastTime = false;
   
     protected override void Start()
     {
@@ -48,12 +49,29 @@ public class Hero : Character
 
     public bool UseBide()
     {
-        if (bideUses < 2)
+        int maxBideUses = EndlessRankData.IsActive(BadgeId.Bide) ? 3 : 2;
+        if (bideUses < maxBideUses)
         {
-            bideLevel += 0.5f;
+            bideLevel += EndlessRankData.IsActive(BadgeId.Bide) ? 1.0f : 0.5f;
             bideUses++;
             return true;
         }
+        return false;
+    }
+    protected override bool TryPreventLethalDamage()
+    {
+        if (EndlessRankData.IsActive(BadgeId.Survive) && !surviveBadgeTriggeredLastTime)
+        {
+            if (UnityEngine.Random.value <= 0.15f)
+            {
+                currentHealth = 1;
+                surviveBadgeTriggeredLastTime = true;
+                Debug.Log("[Survival Badge] Boss survived fatal damage with 1 HP!");
+                return true;
+            }
+        }
+
+        surviveBadgeTriggeredLastTime = false;
         return false;
     }
 

@@ -1116,6 +1116,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 168596661}
   m_CullTransparentMesh: 1
+--- !u!1 &174026352 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3255995675178732065, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &176170411
 GameObject:
   m_ObjectHideFlags: 0
@@ -2718,6 +2723,8 @@ MonoBehaviour:
   transitionSettings: {fileID: 0}
   mainMenuSceneName: MainMenu
   endlessSceneName: EndlessModeScene
+  preBadgeUnlockUIGroup: {fileID: 1883395330}
+  postBadgeUnlockUIGroup: {fileID: 1883395329}
 --- !u!114 &393833613 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2192215838066566232, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
@@ -2729,6 +2736,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3bd1996716358ce4288f42704c2765aa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &393833619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 393833606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a81685a4573fc243896f98b05362d11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  itemDetailedPanel: {fileID: 1541486681}
+  badgesDetailedPanel: {fileID: 1883395331}
+  preBadgeUnlockUIGroup: {fileID: 1883395330}
+  postBadgeUnlockUIGroup: {fileID: 1883395329}
+  badgeNameText: {fileID: 1770388841}
+  badgeDescriptionText: {fileID: 2086644860}
+  badgeSlots:
+  - badgeId: 1
+    rowRoot: {fileID: 839984747}
+  - badgeId: 2
+    rowRoot: {fileID: 174026352}
+  - badgeId: 3
+    rowRoot: {fileID: 1883395332}
+  - badgeId: 4
+    rowRoot: {fileID: 1668174587}
+  - badgeId: 6
+    rowRoot: {fileID: 1883395333}
 --- !u!1 &400394944
 GameObject:
   m_ObjectHideFlags: 0
@@ -5249,6 +5285,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 838956163}
   m_CullTransparentMesh: 1
+--- !u!1 &839984747 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1985667379413555999, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &870807084
 GameObject:
   m_ObjectHideFlags: 0
@@ -9948,6 +9989,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1502301689}
   m_CullTransparentMesh: 1
+--- !u!1 &1541486681 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1074241570320134435, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1543827085
 GameObject:
   m_ObjectHideFlags: 0
@@ -10549,6 +10595,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 38ab3cdc3b49a6e428853efe80194005, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!1 &1668174587 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6858522872265269099, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1681293940
 GameObject:
   m_ObjectHideFlags: 0
@@ -11258,6 +11309,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 38ab3cdc3b49a6e428853efe80194005, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &1770388841 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7249250637583912934, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &1784097828 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5418711973314016692, guid: 0fb01ab645be0b84ba82026ffd6dfde6, type: 3}
@@ -11812,6 +11874,10 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 732564874543479895, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: GoToMainMenu
+      objectReference: {fileID: 0}
     - target: {fileID: 817568147315167719, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -11863,6 +11929,18 @@ PrefabInstance:
     - target: {fileID: 2602430620333238042, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       propertyPath: m_Enabled
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2623568780990864460, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 393833619}
+    - target: {fileID: 2623568780990864460, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: ShowItemsPanel
+      objectReference: {fileID: 0}
+    - target: {fileID: 2623568780990864460, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: ShopBadgesController, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 2799099378991563806, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       propertyPath: m_Enabled
@@ -11951,6 +12029,22 @@ PrefabInstance:
     - target: {fileID: 4779725789084653626, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       propertyPath: m_Enabled
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5007435294767832639, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5007435294767832639, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 393833613}
+    - target: {fileID: 5007435294767832639, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: StartEndlessMode
+      objectReference: {fileID: 0}
+    - target: {fileID: 5007435294767832639, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
     - target: {fileID: 5080362037884209092, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       propertyPath: m_Pivot.x
@@ -12076,6 +12170,10 @@ PrefabInstance:
       propertyPath: m_margin.z
       value: -2.124237
       objectReference: {fileID: 0}
+    - target: {fileID: 6669782317214726279, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_text
+      value: Max HP Badge
+      objectReference: {fileID: 0}
     - target: {fileID: 7218066790990510799, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -12083,6 +12181,18 @@ PrefabInstance:
     - target: {fileID: 7467364720804281651, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       propertyPath: m_Enabled
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7607925218017938941, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 393833619}
+    - target: {fileID: 7607925218017938941, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: ShowBadgesPanel
+      objectReference: {fileID: 0}
+    - target: {fileID: 7607925218017938941, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: ShopBadgesController, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 7619395644735556886, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       propertyPath: m_Enabled
@@ -12167,7 +12277,35 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5833526138698229305, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 393833612}
+    - targetCorrespondingSourceObject: {fileID: 5833526138698229305, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 393833619}
   m_SourcePrefab: {fileID: 100100000, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+--- !u!1 &1883395329 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5133710425155474269, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1883395330 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6300337718918821818, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1883395331 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3373041062817497718, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1883395332 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1751469631647623791, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1883395333 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4115361216730735411, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1902244739
 GameObject:
   m_ObjectHideFlags: 0
@@ -13194,6 +13332,17 @@ CanvasRenderer:
 --- !u!114 &2076968469 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 3816389514368629165, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+  m_PrefabInstance: {fileID: 1883395328}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &2086644860 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2648572640874522584, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
   m_PrefabInstance: {fileID: 1883395328}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
