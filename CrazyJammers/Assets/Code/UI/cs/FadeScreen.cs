@@ -32,9 +32,12 @@ public class FadeScreen : MonoBehaviour
     private bool skipped;
     private const float FADE_OUT_TIME = 1f;
     private const float FADE_IN_TIME = 1f;
+    private const string FIRST_ENDLESS_INTRO_KEY = "FirstEndlessIntroShown";
 
     [TextArea(3, 10)]
     [SerializeField] string[] introText;
+    [TextArea(3, 10)]
+    [SerializeField] string[] endlessIntroText;
     [TextArea(3, 10)]
     [SerializeField] string[] enemyQuote;
     [SerializeField] UICategoryEnums category;
@@ -48,6 +51,7 @@ public class FadeScreen : MonoBehaviour
     [SerializeField] float typeSpeed = 0.01f;
     public bool startInstantly;
     public bool FirstMatch;
+    public bool firstEndlessRun;
     public bool mainMenu = false;
     public TransitionSettings sequenceTransition;
 
@@ -66,8 +70,21 @@ public class FadeScreen : MonoBehaviour
         // First Match takes priority: type out the intro text and wait for the Next button
         if (FirstMatch && !mainMenu)
         {
-            StartCoroutine(RunFirstMatchIntroSequence());
+            StartCoroutine(RunFirstMatchIntroSequence(GetFirstMatchIntroText()));
             return;
+        }
+
+        // First-time Endless Mode intro: runs once on first Endless run, then never again
+        if (firstEndlessRun && !mainMenu)
+        {
+            bool hasSeenEndlessIntro = PlayerPrefs.GetInt(FIRST_ENDLESS_INTRO_KEY, 0) == 1;
+            if (!hasSeenEndlessIntro)
+            {
+                PlayerPrefs.SetInt(FIRST_ENDLESS_INTRO_KEY, 1);
+                PlayerPrefs.Save();
+                StartCoroutine(RunFirstMatchIntroSequence(GetEndlessIntroText()));
+                return;
+            }
         }
 
         // Don't run battle setup logic if we are just in the Main Menu!
@@ -91,9 +108,25 @@ public class FadeScreen : MonoBehaviour
         }
     }
 
-    private IEnumerator RunFirstMatchIntroSequence()
+    private string GetFirstMatchIntroText()
+    {
+        return (introText != null && introText.Length > 0) ? introText[0] : "";
+    }
+
+    private string GetEndlessIntroText()
+    {
+        if (endlessIntroText != null && endlessIntroText.Length > 0 && !string.IsNullOrEmpty(endlessIntroText[0]))
+            return endlessIntroText[0];
+
+        return GetFirstMatchIntroText();
+    }
+
+    private IEnumerator RunFirstMatchIntroSequence(string textToType)
     {
         skipped = false;
+
+        if (MusicManager.Instance != null)
+            MusicManager.Instance.PlayMusic(MusicManager.Instance.prologueMusic2);
 
         if (fadeScreen != null)
         {
@@ -105,10 +138,35 @@ public class FadeScreen : MonoBehaviour
 
         if (skipButton != null) skipButton.SetActive(false);
 
+        if (prologueTextUI != null && !string.IsNullOrEmpty(textToType))
+        {
+            yield return StartCoroutine(TypeText(textToType));
+        }
+
+        // Reveal the Next button after typing finishes; pressing it calls SkipToGame() to show the quote box
+        if (skipButton != null) skipButton.SetActive(true);
+    }
+
+    private IEnumerator RunFirstMatchIntroSequence()
+    {
+        skipped = false;
+
+        if (fadeScreen != null)
+        {
+            fadeScreen.gameObject.SetActive(true);
+            fadeScreen.alpha = 1f;
+            fadeScreen.interactable = true;
+            fadeScreen.blocksRaycasts = true;
+        }
+        
+
+        if (skipButton != null) skipButton.SetActive(false);
+
         if (prologueTextUI != null && introText != null && introText.Length > 0)
         {
             yield return StartCoroutine(TypeText(introText[0]));
         }
+        MusicManager.Instance.PlayMusic(MusicManager.Instance.prologueMusic2);
 
         // Reveal the Next button after typing finishes; pressing it calls SkipToGame() to show the quote box
         if (skipButton != null) skipButton.SetActive(true);

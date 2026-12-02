@@ -5803,7 +5803,7 @@ PrefabInstance:
     - target: {fileID: 3006339028675118020, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 212048924}
     - target: {fileID: 3006339028675118020, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: RestartCurrentScene
@@ -5899,7 +5899,7 @@ PrefabInstance:
     - target: {fileID: 5130388429563042154, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 212048924}
     - target: {fileID: 5130388429563042154, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: GoToShop
@@ -5919,7 +5919,7 @@ PrefabInstance:
     - target: {fileID: 5754342142928533967, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 212048924}
     - target: {fileID: 5754342142928533967, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: GoToShop
@@ -5943,18 +5943,18 @@ PrefabInstance:
     - target: {fileID: 6336192250392783986, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 212048924}
     - target: {fileID: 6336192250392783986, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
-      value: HideCreditsReal
+      value: GoToMainMenu
       objectReference: {fileID: 0}
     - target: {fileID: 7797784084405733875, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 212048924}
     - target: {fileID: 7797784084405733875, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
-      value: HideCreditsReal
+      value: GoToMainMenu
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 2192215838066566232, guid: a8a593d83b4e5984db6066264fbc72b6, type: 3}
@@ -6849,19 +6849,40 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1143346409140994859, guid: fec496db80a07c640a9a640f4b6a9472, type: 3}
-      propertyPath: mainMenuManager
-      value: 
+      propertyPath: firstEndlessRun
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1143346409140994859, guid: fec496db80a07c640a9a640f4b6a9472, type: 3}
+      propertyPath: mainMenuManager
+      value: 
+      objectReference: {fileID: 212048924}
+    - target: {fileID: 1143346409140994859, guid: fec496db80a07c640a9a640f4b6a9472, type: 3}
       propertyPath: 'introText.Array.data[0]'
-      value: "Once upon a time, there was a creature who could mimic and repurpose
-        the abilities of every living being.\r\n\r\nFeared for its boundless power,
-        the people labeled it a monster and sealed it away from the world.\r\n\r\nMany
-        heroes were sent to slay the creature\u2014but one by one, they fell.\r\n\r\nNow,
-        with their champions defeated and desperation setting in, all the kingdoms
-        have united. Their armies march as one, vowing not to stop until the monster
-        is utterly destroyed.\r\n\r\nBut the creature, fueled by bitterness and forged
-        in solitude, awaits them with a wicked grin\u2014ready for war."
+      value: 'Once upon a time, there was a creature who could mimic and repurpose
+        the abilities of every living being.
+
+        
+
+        Feared for its
+        boundless power, the people labeled it a monster and sealed it away from
+        the world.
+
+        
+
+        Many heroes were sent to slay the creature,
+        but one by one, they fell.
+
+        
+
+        Now, with their champions
+        defeated and desperation setting in, all the kingdoms have united. Their
+        armies march as one, vowing not to stop until the monster is utterly destroyed.
+
+        
+
+        But
+        the creature, fueled by bitterness and forged in solitude, awaits them with
+        a wicked grin, ready for war.'
       objectReference: {fileID: 0}
     - target: {fileID: 1143346409140994859, guid: fec496db80a07c640a9a640f4b6a9472, type: 3}
       propertyPath: 'enemyQuote.Array.data[0]'

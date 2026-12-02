@@ -99,17 +99,6 @@ public class MainMenuManager : MonoBehaviour
         popup.SetActive(true);
     }
 
-    private void Update()
-    {
-        if (Input.GetKeyDown(KeyCode.R))
-        {
-            PlayerPrefs.DeleteAll();
-            PlayerPrefs.Save();
-            Debug.Log("[Debug] All PlayerPrefs Wiped! Restarting scene...");
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-        }
-    }
-
     public void StartGame()
     {
         if (gameStarted) return;
@@ -186,7 +175,11 @@ public class MainMenuManager : MonoBehaviour
 
     public void ResetLevel()
     {
-        TransitionManager.Instance().Transition("MainMenu", sequenceTransition, 0f);
+        HideCreditsReal();
+    }
+     public void GoToMainMenu()
+    {
+        HideCreditsReal();
     }
 
     public void GoToShop()

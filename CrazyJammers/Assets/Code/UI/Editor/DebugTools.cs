@@ -43,6 +43,7 @@ public static class DebugTools
     public static void WipeAllPlayerPrefs()
     {
         PlayerPrefs.DeleteAll();
+        PlayerPrefs.DeleteKey("FirstEndlessIntroShown");
         PlayerPrefs.DeleteKey("EndlessModeUnlocked");
         PlayerPrefs.DeleteKey("FirstEndlessNotifShown");
         PlayerPrefs.DeleteKey("ShopUnlocked");

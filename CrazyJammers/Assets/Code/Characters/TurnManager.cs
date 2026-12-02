@@ -260,6 +260,12 @@ public class TurnManager : MonoBehaviour
     public float critMultiplier = 1.2f;
     public float heroCritRate = .05f;
 
+    [Header("Live Editor Damage Multipliers (Independent of Bide)")]
+    [Tooltip("Multiplies all Boss/Player attack damage in real time (1 = normal, 2 = double, 0.5 = half).")]
+    [Min(0f)] public float playerAttackMultiplier = 1f;
+    [Tooltip("Multiplies all Enemy attack damage in real time (1 = normal, 2 = double, 0.5 = half).")]
+    [Min(0f)] public float enemyAttackMultiplier = 1f;
+
     private bool bideBuff = false;
 
     // Revive Logic
@@ -816,6 +822,11 @@ public class TurnManager : MonoBehaviour
 
         if (isBattleActive) StartCoroutine(DoTurnRoutine());
     }
+    private int CalculateEnemyDamage(Enemy enemy, AttackSO enemyAttack)
+    {
+        float perEnemyMult = enemy != null ? enemy.multiplier : 1f;
+        return Mathf.RoundToInt(enemyAttack.GetDamage() * perEnemyMult * enemyAttackMultiplier);
+    }
 
     private IEnumerator DoTurnRoutine()
     {
@@ -967,8 +978,9 @@ public class TurnManager : MonoBehaviour
 
                 if (enemyAttack.attributes.Contains("Ice"))
                 {
-                    hero.TakeDamage(enemyAttack.GetDamage());
-                    hero.TakeDamage(enemyAttack.GetDamage());
+                    int iceDmg = CalculateEnemyDamage(enemy, enemyAttack);
+                    hero.TakeDamage(iceDmg);
+                    hero.TakeDamage(iceDmg);
 
                     float yRotationOffset = -90f;
                     switch (i)
@@ -984,7 +996,7 @@ public class TurnManager : MonoBehaviour
 
                 if (enemyAttack.attributes.Contains("Lunge"))
                 {
-                    hero.TakeDamage(enemyAttack.GetDamage());
+                    hero.TakeDamage(CalculateEnemyDamage(enemy, enemyAttack));
                     ApplyEffectWithDelay(lungeAttack, enemy.transform, 0f, 3.0f, false, 0f);
                     ApplyEffectWithDelay(lungeHit, hero.transform, .5f, 3.0f);
                 }
@@ -1007,43 +1019,23 @@ public class TurnManager : MonoBehaviour
                     Vector3 originalPos = hero.transform.position;
                     ApplyEffectWithDelay(SteadyAttack, enemy.transform, 0f, 2.0f);
                     ApplyEffectWithDelay(SteadyHit, hero.transform, .5f, 3.0f);
+                    int steadyTotalDmg = CalculateEnemyDamage(enemy, enemyAttack);
                     for (int j = 0; j < 10; j++)
                     {
-                        hero.StartCoroutine(hero.CallDoHitRoutine(enemyAttack.GetDamage() / 10, .1f, hero.gameObject));
+                        hero.StartCoroutine(hero.CallDoHitRoutine(Mathf.Max(1, steadyTotalDmg / 10), .1f, hero.gameObject));
                         yield return new WaitForSeconds(.1f);
                     }
                     hero.StartCoroutine(MoveBackToPosition(hero.transform, originalPos, 0.2f));
                     yield return new WaitForSeconds(.5f);
                 }
 
+                float singleEnemyTripleShotDuration = 0.35f;
+                bool handledEnemyTripleLoop = false;
+
                 if (enemyAttack.attributes.Contains("Triple"))
                 {
-                    hero.TakeDamage(enemyAttack.GetDamage());
-                    hero.TakeDamage(enemyAttack.GetDamage());
-
+                    handledEnemyTripleLoop = true;
                     bool canParalyzeFromTriple = !(currentGameMode == GameMode.Endless && currentTurn == 1);
-
-                    if (canParalyzeFromTriple && UnityEngine.Random.value <= .1f && hero.GetParalysisTurnsRemaining() <= 0 && hero.burning <= 0)
-                    {
-                        hero.ApplyParalysis(5, true);
-                        blurbEvent.Set($"Boss has been paralyzed by {enemyAttack.attackName}!");
-                        EventBus.Publish(blurbEvent);
-                        usedMove1.text = $"Boss has been paralyzed by {enemyAttack.attackName}!";
-                    }
-                    if (canParalyzeFromTriple && UnityEngine.Random.value <= .1f && hero.GetParalysisTurnsRemaining() <= 0 && hero.burning <= 0)
-                    {
-                        hero.ApplyParalysis(5, true);
-                        blurbEvent.Set($"Boss has been paralyzed by {enemyAttack.attackName}!");
-                        usedMove1.text = $"Boss has been paralyzed by {enemyAttack.attackName}!";
-                        EventBus.Publish(blurbEvent);
-                    }
-                    if (canParalyzeFromTriple && UnityEngine.Random.value <= .1f && hero.GetParalysisTurnsRemaining() <= 0 && hero.burning <= 0)
-                    {
-                        hero.ApplyParalysis(5, true);
-                        blurbEvent.Set($"Boss has been paralyzed by {enemyAttack.attackName}!");
-                        usedMove1.text = $"Boss has been paralyzed by {enemyAttack.attackName}!";
-                        EventBus.Publish(blurbEvent);
-                    }
 
                     float yRotationOffset = -90f;
                     switch (i)
@@ -1053,11 +1045,53 @@ public class TurnManager : MonoBehaviour
                         case 2: yRotationOffset = -90f; break;
                         case 3: yRotationOffset = -115f; break;
                     }
-                    ApplyEffectWithDelay(tripleAttack, enemy.transform, 0f, 3.0f, null, 0f, yRotationOffset);
-                    ApplyEffectWithDelay(tripleHit, hero.transform, .5f, 3.0f, null, 1.5f);
+
+                    for (int hit = 0; hit < 3; hit++)
+                    {
+                        if (!isBattleActive || hero == null || hero.currentHealth <= 0) break;
+
+                        int hitDamage = CalculateEnemyDamage(enemy, enemyAttack);
+                        hero.TakeDamage(hitDamage);
+
+                        // 1. Attack VFX/SFX: play -> stop particles/audio -> destroy before hit/next shot
+                        yield return StartCoroutine(PlayAndDestroyEffectRoutine(
+                            tripleAttack,
+                            enemy.transform,
+                            singleEnemyTripleShotDuration,
+                            null,
+                            0f,
+                            yRotationOffset,
+                            null
+                        ));
+
+                        if (!isBattleActive || hero == null || hero.currentHealth <= 0) break;
+
+                        // 2. Hit VFX/SFX: play -> stop particles/audio -> destroy before next shot
+                        yield return StartCoroutine(PlayAndDestroyEffectRoutine(
+                            tripleHit,
+                            hero.transform,
+                            singleEnemyTripleShotDuration,
+                            null,
+                            1.5f,
+                            null,
+                            null
+                        ));
+
+                        if (canParalyzeFromTriple && UnityEngine.Random.value <= .1f && hero.GetParalysisTurnsRemaining() <= 0 && hero.burning <= 0)
+                        {
+                            hero.ApplyParalysis(5, true);
+                            blurbEvent.Set($"Boss has been paralyzed by {enemyAttack.attackName}!");
+                            EventBus.Publish(blurbEvent);
+                            usedMove1.text = $"Boss has been paralyzed by {enemyAttack.attackName}!";
+                        }
+                    }
                 }
 
-                hero.TakeDamage(Mathf.RoundToInt(enemyAttack.GetDamage() * enemy.multiplier));
+                if (!handledEnemyTripleLoop)
+                {
+                    hero.TakeDamage(CalculateEnemyDamage(enemy, enemyAttack));
+                }
+
                 blurbEvent.Set($"{enemy.characterName} used {enemyAttack.attackName}!");
                 EventBus.Publish(blurbEvent);
 
@@ -1621,9 +1655,11 @@ public class TurnManager : MonoBehaviour
     }
 
     // --- PLAYER ATTACK ROUTINE ---
+    // --- PLAYER ATTACK ROUTINE ---
     private IEnumerator DoBossAttackRoutine(params Enemy[] targetEnemies)
     {
         if (!isBattleActive) yield break;
+        float singleTripleShotDuration = 0.35f;
 
         List<string> allTargetNames = new List<string>();
         foreach (var t in targetEnemies)
@@ -1657,10 +1693,12 @@ public class TurnManager : MonoBehaviour
         hasIced = false;
         hasLunged = false;
 
+        float tripleStrikeInterval = 0.35f;
+
         foreach (var targetEnemy in targetEnemies)
         {
             if (!isBattleActive) yield break;
-            if (targetEnemy == null) continue;
+            if (targetEnemy == null || targetEnemy.dead) continue;
 
             int currentTargetIndex = enemies.IndexOf(targetEnemy);
 
@@ -1668,7 +1706,10 @@ public class TurnManager : MonoBehaviour
             bool isIce = combinedAttack.attributes.Contains("Ice");
             bool isPara = combinedAttack.attributes.Contains("Paralysis");
             bool isLunge = combinedAttack.attributes.Contains("Lunge");
+            bool isTriple = combinedAttack.attributes.Contains("Triple");
             bool isHybridElements = (isBurn && isIce) || (isBurn && isPara) || (isIce && isPara);
+
+            int totalStrikes = isTriple ? 3 : 1;
 
             targetEnemy.Init(popupPrefab);
 
@@ -1680,117 +1721,7 @@ public class TurnManager : MonoBehaviour
                 heroAniPlayed = true;
             }
 
-            int baseDamage = hero.GetDamage();
-            int damage = baseDamage;
-            float upgradeMultiplier = 1.0f;
-            bool isCrit = false;
-
-            if (bideAttribute > 0)
-            {
-                upgradeMultiplier = 1.0f + (combinedAttack.upgradeLevel / 30f);
-                damage = Mathf.RoundToInt(baseDamage * hero.bideLevel * upgradeMultiplier);
-            }
-
-            if (combinedAttack.attributes.Contains("Steady"))
-            {
-                hero.Init(popupPrefab);
-                heroCritRate = 0.4f;
-                ApplyEffectWithDelay(SteadyAttack, hero.transform, 0f, 2.0f);
-                ApplyEffectWithDelay(SteadyHit, targetEnemy.transform, .5f, 3.0f);
-            }
-
-            if (UnityEngine.Random.value <= heroCritRate)
-            {
-                isCrit = true;
-                damage = (int)(damage * critMultiplier);
-                blurbEvent.Set("Critical Hit!");
-                EventBus.Publish(blurbEvent);
-                usedMove1.text = "Critical Hit";
-                targetEnemy.TakeDamage(damage);
-            }
-            else
-            {
-                targetEnemy.TakeDamage(damage);
-            }
-
-            Debug.Log($"[ATTACK DIAGNOSTIC] Hero -> {targetEnemy.characterName} | Base Dmg: {baseDamage} | Bide Active: {(bideAttribute > 0)} | Bide Multiplier: {hero.bideLevel} | Upgrade Mult: {upgradeMultiplier} | Crit Hit: {isCrit} | Final Outgoing Dmg: {damage}");
-
-            if (isBurn)
-            {
-                hero.Init(popupPrefab);
-                randomChance = (bideAttribute > 0) ? 0.2f : 0.2f;
-
-                if (UnityEngine.Random.value <= 1 && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
-                {
-                    targetEnemy.ApplyBurn(1000, 3);
-                    blurbEvent.Set($"{targetEnemy.characterName} was burned!");
-                    EventBus.Publish(blurbEvent);
-                    usedMove1.text = $"{targetEnemy.characterName} was burned!";
-                }
-
-                if (!isLunge && !isHybridElements)
-                {
-                    float yRotationOffset = 0f;
-                    switch (currentTargetIndex)
-                    {
-                        case 0: yRotationOffset = 30f; break;
-                        case 1: yRotationOffset = 5f; break;
-                        case 2: yRotationOffset = 0f; break;
-                        case 3: yRotationOffset = -25f; break;
-                    }
-
-                    Vector3 newPosition = hero.transform.position;
-                    GameObject tempGameObject = new GameObject();
-                    tempGameObject.transform.position = newPosition;
-                    Destroy(tempGameObject, 5f);
-                    ApplyEffectWithDelay(fireAttack, tempGameObject.transform, 0f, 3.0f, true, 1.5f, yRotationOffset);
-                    ApplyEffectWithDelay(fireHit, targetEnemy.transform, 0.5f, 3.0f);
-                }
-            }
-
-            if (isPara)
-            {
-                hero.Init(popupPrefab);
-
-                if (UnityEngine.Random.value <= 1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
-                {
-                    targetEnemy.ApplyParalysis(5, true);
-                    if (!paralyzedNames.Contains(targetEnemy.characterName))
-                    {
-                        paralyzedNames.Add(targetEnemy.characterName);
-                    }
-                }
-
-                if (!isLunge && !isHybridElements)
-                {
-                    float yRotationOffset = 0f;
-                    Vector3 newPosition = hero.transform.position;
-                    GameObject tempGameObject = new GameObject();
-                    tempGameObject.transform.position = newPosition;
-                    switch (currentTargetIndex)
-                    {
-                        case 0: yRotationOffset = 115f; break;
-                        case 1: yRotationOffset = 95f; break;
-                        case 2: yRotationOffset = 75f; break;
-                        case 3: yRotationOffset = 60f; break;
-                    }
-                    Destroy(tempGameObject, 5f);
-                    ApplyEffectWithDelay(paralysisAttack, tempGameObject.transform, 0f, 3.0f, true, 1.5f, yRotationOffset);
-                    ApplyEffectWithDelay(paralysisHit, targetEnemy.transform, .5f, 3.0f);
-                }
-            }
-
-            if (combinedAttack.attributes.Contains("Heal"))
-            {
-                hero.Init(popupPrefabgreen);
-                hero.HealDamage(damage);
-                blurbEvent.Set($"{damage} Health Recovered!");
-                EventBus.Publish(blurbEvent);
-                usedMove1.text = $"Boss attacked {attackNamesText} with {combinedAttack.attackName} and recovered {damage} Health!";
-                ApplyEffectWithDelay(heal, hero.transform, 0f, 2.0f);
-                EventBus.Publish(statusUpdateEvent);
-            }
-
+            // Apply one-time buff/status-clear attributes once before the strike loop
             if (combinedAttack.attributes.Contains("Barrier"))
             {
                 hero.Init(popupPrefab);
@@ -1809,7 +1740,7 @@ public class TurnManager : MonoBehaviour
                 hero.barrierCount += 1;
                 blurbEvent.Set("Barrier raised");
                 EventBus.Publish(blurbEvent);
-                usedMove1.text = $"Barrier Raised";
+                usedMove1.text = "Barrier Raised";
                 ApplyEffectWithDelay(barrier1Big, tempGameObject.transform, 0f, 3.0f);
                 ApplyEffectWithDelay(barrier2, hero.transform, 0f, 3.0f);
                 ApplyEffectWithDelay(barrier3, hero.transform, 0f, 3.0f);
@@ -1817,80 +1748,158 @@ public class TurnManager : MonoBehaviour
 
             if (combinedAttack.attributes.Contains("Field"))
             {
-                hero.Init(popupPrefab);
-                hero.HealDamage(damage);
-                blurbEvent.Set($"{damage} Health Recovered!");
-                EventBus.Publish(blurbEvent);
-                usedMove1.text = $"Boss attacked {attackNamesText} with {combinedAttack.attackName} and recovered {damage} Health!";
                 hero.RemoveBurns();
                 hero.RemoveParalysis();
                 hero.RemoveHeroBurns();
                 hero.RemoveHeroParalysis();
-                blurbEvent.Set($"Status Healed");
-                EventBus.Publish(blurbEvent);
-                usedMove1.text = $"Status Healed";
                 ApplyEffectWithDelay(healfield, hero.transform, 0f, 2.0f, true, 0.10f, null, true);
                 ApplyEffectWithDelay(panaceaVFX, hero.transform, 0f, 3.0f);
             }
 
-            if (combinedAttack.attributes.Contains("Slash"))
+            // Executes once for normal moves, or 3 times (initial hit + 2 repeats) when Triple is present
+            for (int strike = 0; strike < totalStrikes; strike++)
             {
-                hero.Init(popupPrefab);
-                Vector3 newPosition = targetEnemy.transform.position;
-                newPosition.y += 3f;
-                GameObject tempObj = new GameObject();
-                tempObj.transform.position = newPosition;
-                Destroy(tempObj, 5f);
+                if (!isBattleActive || targetEnemy == null || targetEnemy.dead || targetEnemy.currentHealth <= 0)
+                    break;
 
-                ApplyEffectWithDelay(slashAttack, hero.transform, 0f, 3.0f, null, 1.5f);
-                ApplyEffectWithDelay(slashHit, tempObj.transform, .5f, 3.0f);
-                ApplyEffectWithDelay(slashCrater, targetEnemy.transform, .8f, 3.0f);
-            }
+                if (strike > 0)
+                {
+                    yield return new WaitForSeconds(tripleStrikeInterval);
+                    if (!isBattleActive || targetEnemy == null || targetEnemy.dead || targetEnemy.currentHealth <= 0)
+                        break;
+                }
 
-            if (combinedAttack.attributes.Contains("Triple"))
-            {
-                hero.Init(popupPrefab);
+                targetEnemy.Init(popupPrefab);
+
+                int baseDamage = hero.GetDamage();
+                int damage = baseDamage;
+                float upgradeMultiplier = 1.0f;
+                bool isCrit = false;
+
+                if (bideAttribute > 0)
+                {
+                    upgradeMultiplier = 1.0f + (combinedAttack.upgradeLevel / 30f);
+                    damage = Mathf.RoundToInt(baseDamage * hero.bideLevel * upgradeMultiplier);
+                }
+
+                damage = Mathf.RoundToInt(damage * playerAttackMultiplier);
+
+                if (combinedAttack.attributes.Contains("Steady"))
+                {
+                    hero.Init(popupPrefab);
+                    heroCritRate = 0.4f;
+                    ApplyEffectWithDelay(SteadyAttack, hero.transform, 0f, 2.0f);
+                    ApplyEffectWithDelay(SteadyHit, targetEnemy.transform, .5f, 3.0f);
+                }
+
+                if (UnityEngine.Random.value <= heroCritRate)
+                {
+                    isCrit = true;
+                    damage = (int)(damage * critMultiplier);
+                    blurbEvent.Set("Critical Hit!");
+                    EventBus.Publish(blurbEvent);
+                    usedMove1.text = "Critical Hit";
+                }
+
                 targetEnemy.TakeDamage(damage);
-                targetEnemy.TakeDamage(damage);
 
-                if (UnityEngine.Random.value <= .1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
+                Debug.Log($"[ATTACK DIAGNOSTIC] Hero -> {targetEnemy.characterName} (Hit {strike + 1}/{totalStrikes}) | Base Dmg: {baseDamage} | Bide Active: {(bideAttribute > 0)} | Bide Multiplier: {hero.bideLevel} | Upgrade Mult: {upgradeMultiplier} | Crit Hit: {isCrit} | Final Outgoing Dmg: {damage}");
+
+                if (isTriple)
                 {
-                    targetEnemy.ApplyParalysis(5, false);
-                    if (!paralyzedNames.Contains(targetEnemy.characterName)) paralyzedNames.Add(targetEnemy.characterName);
+                    hero.Init(popupPrefab);
+
+                    if (UnityEngine.Random.value <= .1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
+                    {
+                        targetEnemy.ApplyParalysis(5, false);
+                        if (!paralyzedNames.Contains(targetEnemy.characterName))
+                        {
+                            paralyzedNames.Add(targetEnemy.characterName);
+                        }
+                    }
+
+                    float yRotationOffset = 0f;
+                    switch (currentTargetIndex)
+                    {
+                        case 0: yRotationOffset = 115f; break;
+                        case 1: yRotationOffset = 110f; break;
+                        case 2: yRotationOffset = 90f; break;
+                        case 3: yRotationOffset = 70f; break;
+                    }
+
+                    yield return StartCoroutine(PlayAndDestroyEffectRoutine(
+                        tripleAttack,
+                        hero.transform,
+                        singleTripleShotDuration,
+                        null,
+                        0f,
+                        yRotationOffset,
+                        null
+                    ));
+
+                    yield return StartCoroutine(PlayAndDestroyEffectRoutine(
+                        tripleHit,
+                        targetEnemy.transform,
+                        singleTripleShotDuration,
+                        null,
+                        1.5f,
+                        null,
+                        null
+                    ));
                 }
-                if (UnityEngine.Random.value <= .1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
-                {
-                    targetEnemy.ApplyParalysis(5, false);
-                    if (!paralyzedNames.Contains(targetEnemy.characterName)) paralyzedNames.Add(targetEnemy.characterName);
-                }
-                if (UnityEngine.Random.value <= .1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
-                {
-                    targetEnemy.ApplyParalysis(5, false);
-                    if (!paralyzedNames.Contains(targetEnemy.characterName)) paralyzedNames.Add(targetEnemy.characterName);
-                }
 
-                float yRotationOffset = 0f;
-                switch (currentTargetIndex)
+                if (isBurn)
                 {
-                    case 0: yRotationOffset = 115f; break;
-                    case 1: yRotationOffset = 110f; break;
-                    case 2: yRotationOffset = 90f; break;
-                    case 3: yRotationOffset = 70f; break;
-                }
+                    hero.Init(popupPrefab);
+                    randomChance = (bideAttribute > 0) ? 0.2f : 0.2f;
 
-                ApplyEffectWithDelay(tripleAttack, hero.transform, 0f, 3.0f, null, 0f, yRotationOffset, null);
-                ApplyEffectWithDelay(tripleHit, targetEnemy.transform, .5f, 3.0f, null, 1.5f);
-            }
+                    if (UnityEngine.Random.value <= 1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
+                    {
+                        targetEnemy.ApplyBurn(1000, 3);
+                        blurbEvent.Set($"{targetEnemy.characterName} was burned!");
+                        EventBus.Publish(blurbEvent);
+                        usedMove1.text = $"{targetEnemy.characterName} was burned!";
+                    }
 
-            if (isIce)
-            {
-                hero.Init(popupPrefab);
-
-                if (!isLunge && !isHybridElements)
-                {
-                    if (!hasIced)
+                    if (!isLunge && !isHybridElements)
                     {
                         float yRotationOffset = 0f;
+                        switch (currentTargetIndex)
+                        {
+                            case 0: yRotationOffset = 30f; break;
+                            case 1: yRotationOffset = 5f; break;
+                            case 2: yRotationOffset = 0f; break;
+                            case 3: yRotationOffset = -25f; break;
+                        }
+
+                        Vector3 newPosition = hero.transform.position;
+                        GameObject tempGameObject = new GameObject();
+                        tempGameObject.transform.position = newPosition;
+                        Destroy(tempGameObject, 5f);
+                        ApplyEffectWithDelay(fireAttack, tempGameObject.transform, 0f, 3.0f, true, 1.5f, yRotationOffset);
+                        ApplyEffectWithDelay(fireHit, targetEnemy.transform, 0.3f, 3.0f);
+                    }
+                }
+
+                if (isPara)
+                {
+                    hero.Init(popupPrefab);
+
+                    if (UnityEngine.Random.value <= 1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
+                    {
+                        targetEnemy.ApplyParalysis(5, true);
+                        if (!paralyzedNames.Contains(targetEnemy.characterName))
+                        {
+                            paralyzedNames.Add(targetEnemy.characterName);
+                        }
+                    }
+
+                    if (!isLunge && !isHybridElements)
+                    {
+                        float yRotationOffset = 0f;
+                        Vector3 newPosition = hero.transform.position;
+                        GameObject tempGameObject = new GameObject();
+                        tempGameObject.transform.position = newPosition;
                         switch (currentTargetIndex)
                         {
                             case 0: yRotationOffset = 115f; break;
@@ -1898,86 +1907,148 @@ public class TurnManager : MonoBehaviour
                             case 2: yRotationOffset = 75f; break;
                             case 3: yRotationOffset = 60f; break;
                         }
-
-                        ApplyEffectWithDelay(iceAttack, hero.transform, 0f, 3.0f, null, 1.5f, yRotationOffset);
-                        hasIced = true;
+                        Destroy(tempGameObject, 5f);
+                        ApplyEffectWithDelay(paralysisAttack, tempGameObject.transform, 0f, 3.0f, true, 1.5f, yRotationOffset);
+                        ApplyEffectWithDelay(paralysisHit, targetEnemy.transform, .3f, 3.0f);
                     }
-                    ApplyEffectWithDelay(iceHit, targetEnemy.transform, 0.3f, 4.0f, null, 1f, null, null, 0.25f);
                 }
 
-                blurbEvent.Set($"You strike again");
-                EventBus.Publish(blurbEvent);
-            }
-
-            if (!isLunge && isHybridElements)
-            {
-                Vector3 newPos = hero.transform.position;
-                GameObject tempGameObject = new GameObject();
-                tempGameObject.transform.position = newPos;
-                Destroy(tempGameObject, 5f);
-
-                float yRot = -90f;
-                switch (currentTargetIndex)
+                if (combinedAttack.attributes.Contains("Heal"))
                 {
-                    case 0: yRot = 15f; break;
-                    case 1: yRot = 0f; break;
-                    case 2: yRot = -15f; break;
-                    case 3: yRot = -25f; break;
+                    hero.Init(popupPrefabgreen);
+                    hero.HealDamage(damage);
+                    blurbEvent.Set($"{damage} Health Recovered!");
+                    EventBus.Publish(blurbEvent);
+                    usedMove1.text = $"Boss attacked {attackNamesText} with {combinedAttack.attackName} and recovered {damage} Health!";
+                    ApplyEffectWithDelay(heal, hero.transform, 0f, 2.0f);
+                    EventBus.Publish(statusUpdateEvent);
                 }
 
-                if (isIce && isBurn)
+                if (combinedAttack.attributes.Contains("Field"))
                 {
-                    ApplyEffectWithDelay(iceBurnAttack, tempGameObject.transform, 0f, .40f, true, 1.5f, yRot);
-                    ApplyEffectWithDelay(iceBurnHit, targetEnemy.transform, 0.2f, 4.0f, null, 0.5f, null, null, 0.78f, 0f);
-                }
-                else if (isIce && isPara)
-                {
-                    ApplyEffectWithDelay(iceParaAttack, tempGameObject.transform, 0f, .50f, true, 1.5f, yRot);
-                    ApplyEffectWithDelay(iceParaHit, targetEnemy.transform, 0.2f, 4.0f, null, 0.5f, null, null, 0.78f, 0f);
-                }
-                else if (isBurn && isPara)
-                {
-                    ApplyEffectWithDelay(arrowBurnAttack, tempGameObject.transform, 0f, .50f, true, 1.5f, yRot);
-                    ApplyEffectWithDelay(arrowBurnHit, targetEnemy.transform, .5f, 3.0f);
-                }
-            }
-
-            if (isLunge)
-            {
-                hero.Init(popupPrefab);
-                blurbEvent.Set($"You strike twice");
-                EventBus.Publish(blurbEvent);
-
-                GameObject currentLungeAttack = lungeAttack;
-                GameObject currentLungeHit = lungeHit;
-
-                if (isBurn && fireLungeAttack != null && fireLungeHit != null)
-                {
-                    currentLungeAttack = fireLungeAttack;
-                    currentLungeHit = fireLungeHit;
-                }
-                else if (isIce && iceLungeAttack != null && iceLungeHit != null)
-                {
-                    currentLungeAttack = iceLungeAttack;
-                    currentLungeHit = iceLungeHit;
-                }
-                else if (isPara && arrowLungeAttack != null && arrowLungeHit != null)
-                {
-                    currentLungeAttack = arrowLungeAttack;
-                    currentLungeHit = arrowLungeHit;
+                    hero.Init(popupPrefab);
+                    hero.HealDamage(damage);
+                    blurbEvent.Set($"{damage} Health Recovered!");
+                    EventBus.Publish(blurbEvent);
+                    usedMove1.text = $"Boss attacked {attackNamesText} with {combinedAttack.attackName} and recovered {damage} Health!";
+                    blurbEvent.Set("Status Healed");
+                    EventBus.Publish(blurbEvent);
+                    usedMove1.text = "Status Healed";
+                    EventBus.Publish(statusUpdateEvent);
                 }
 
-                ApplyEffectWithDelay(currentLungeAttack, hero.transform, 0f, 3.0f, true, 0f);
-                ApplyEffectWithDelay(currentLungeHit, targetEnemy.transform, .5f, 3.0f);
-            }
-
-            if (targetEnemy.currentHealth <= 0)
-            {
-                if (!defeatedNames.Contains(targetEnemy.characterName))
+                if (combinedAttack.attributes.Contains("Slash"))
                 {
-                    defeatedNames.Add(targetEnemy.characterName);
+                    hero.Init(popupPrefab);
+                    Vector3 newPosition = targetEnemy.transform.position;
+                    newPosition.y += 3f;
+                    GameObject tempObj = new GameObject();
+                    tempObj.transform.position = newPosition;
+                    Destroy(tempObj, 5f);
+
+                    ApplyEffectWithDelay(slashAttack, hero.transform, 0f, 3.0f, null, 1.5f);
+                    ApplyEffectWithDelay(slashHit, tempObj.transform, .3f, 3.0f);
+                    ApplyEffectWithDelay(slashCrater, targetEnemy.transform, .5f, 3.0f);
                 }
-                RemoveEnemy(targetEnemy);
+
+                if (isIce)
+                {
+                    hero.Init(popupPrefab);
+
+                    if (!isLunge && !isHybridElements)
+                    {
+                        if (!hasIced || isTriple)
+                        {
+                            float yRotationOffset = 0f;
+                            switch (currentTargetIndex)
+                            {
+                                case 0: yRotationOffset = 115f; break;
+                                case 1: yRotationOffset = 95f; break;
+                                case 2: yRotationOffset = 75f; break;
+                                case 3: yRotationOffset = 60f; break;
+                            }
+
+                            ApplyEffectWithDelay(iceAttack, hero.transform, 0f, 3.0f, null, 1.5f, yRotationOffset);
+                            hasIced = true;
+                        }
+                        ApplyEffectWithDelay(iceHit, targetEnemy.transform, 0.3f, 4.0f, null, 1f, null, null, 0.25f);
+                    }
+
+                    blurbEvent.Set("You strike again");
+                    EventBus.Publish(blurbEvent);
+                }
+
+                if (!isLunge && isHybridElements)
+                {
+                    Vector3 newPos = hero.transform.position;
+                    GameObject tempGameObject = new GameObject();
+                    tempGameObject.transform.position = newPos;
+                    Destroy(tempGameObject, 5f);
+
+                    float yRot = -90f;
+                    switch (currentTargetIndex)
+                    {
+                        case 0: yRot = 15f; break;
+                        case 1: yRot = 0f; break;
+                        case 2: yRot = -15f; break;
+                        case 3: yRot = -25f; break;
+                    }
+
+                    if (isIce && isBurn)
+                    {
+                        ApplyEffectWithDelay(iceBurnAttack, tempGameObject.transform, 0f, .40f, true, 1.5f, yRot);
+                        ApplyEffectWithDelay(iceBurnHit, targetEnemy.transform, 0.2f, 4.0f, null, 0.5f, null, null, 0.78f, 0f);
+                    }
+                    else if (isIce && isPara)
+                    {
+                        ApplyEffectWithDelay(iceParaAttack, tempGameObject.transform, 0f, .50f, true, 1.5f, yRot);
+                        ApplyEffectWithDelay(iceParaHit, targetEnemy.transform, 0.2f, 4.0f, null, 0.5f, null, null, 0.78f, 0f);
+                    }
+                    else if (isBurn && isPara)
+                    {
+                        ApplyEffectWithDelay(arrowBurnAttack, tempGameObject.transform, 0f, .50f, true, 1.5f, yRot);
+                        ApplyEffectWithDelay(arrowBurnHit, targetEnemy.transform, .3f, 3.0f);
+                    }
+                }
+
+                if (isLunge)
+                {
+                    hero.Init(popupPrefab);
+                    blurbEvent.Set("You strike twice");
+                    EventBus.Publish(blurbEvent);
+
+                    GameObject currentLungeAttack = lungeAttack;
+                    GameObject currentLungeHit = lungeHit;
+
+                    if (isBurn && fireLungeAttack != null && fireLungeHit != null)
+                    {
+                        currentLungeAttack = fireLungeAttack;
+                        currentLungeHit = fireLungeHit;
+                    }
+                    else if (isIce && iceLungeAttack != null && iceLungeHit != null)
+                    {
+                        currentLungeAttack = iceLungeAttack;
+                        currentLungeHit = iceLungeHit;
+                    }
+                    else if (isPara && arrowLungeAttack != null && arrowLungeHit != null)
+                    {
+                        currentLungeAttack = arrowLungeAttack;
+                        currentLungeHit = arrowLungeHit;
+                    }
+
+                    ApplyEffectWithDelay(currentLungeAttack, hero.transform, 0f, 3.0f, true, 0f);
+                    ApplyEffectWithDelay(currentLungeHit, targetEnemy.transform, .3f, 3.0f);
+                }
+
+                if (targetEnemy.currentHealth <= 0)
+                {
+                    if (!defeatedNames.Contains(targetEnemy.characterName))
+                    {
+                        defeatedNames.Add(targetEnemy.characterName);
+                    }
+                    RemoveEnemy(targetEnemy);
+                    break;
+                }
             }
 
             heroCritRate = 0.05f;
@@ -2028,7 +2099,6 @@ public class TurnManager : MonoBehaviour
 
         if (isBattleActive) StartCoroutine(StartTurn());
     }
-
     // --- ENDLESS ENEMY REMOVAL, REGENERATION & WAVE PROGRESSION ---
     public void RemoveEnemy(Enemy enemy)
     {
@@ -2198,31 +2268,68 @@ public class TurnManager : MonoBehaviour
     }
 
     // Wire your Endless Mode Exit/Quit button OnClick() to this method
+    // Wire your Endless Mode Exit/Quit button OnClick() to this method
     public void QuitEndlessRunNow()
     {
         if (!isBattleActive || isEndingGame || currentGameMode != GameMode.Endless || !isPlayerCommandPhase)
             return;
 
-        isPlayerCommandPhase = false;
+        StartCoroutine(QuitEndlessRunRoutine());
+    }
 
-        if (hero != null)
-        {
-            hero.currentHealth = 0;
-            EventBus.Publish(statusUpdateEvent);
-        }
+    private IEnumerator QuitEndlessRunRoutine()
+    {
+        isPlayerCommandPhase = false;
 
         if (potionOptions != null) potionOptions.SetActive(false);
         if (attackOptionsParent != null) attackOptionsParent.SetActive(false);
         if (attackOptionsMenu != null) attackOptionsMenu.SetActive(false);
         if (targetingHUDParent != null) targetingHUDParent.SetActive(false);
 
+        if (hero != null)
+        {
+            hero.currentHealth = 0;
+            hero.RemoveParalysis();
+            hero.RemoveBurns();
+            hero.DoDeathAnimation();
+            EventBus.Publish(statusUpdateEvent);
+        }
+
+        yield return new WaitForSeconds(1.0f);
+
         EndGame(false);
     }
 
-    public void ReviveBoss()
+//     public void ReviveBoss()
+//     {
+//         EndlessShopData.RestoreCampaignCheckpoint();
+//         if (EndlessModeManager.Instance != null) EndlessModeManager.Instance.OnBattleStart();
+//         if (PotionData.Instance != null)
+//         {
+//             PotionData.Instance.RestoreCheckpoint();
+//         }
+
+// #if USE_CRAZYGAMES
+//         CrazySDK.Ad.RequestAd(CrazyAdType.Rewarded, () =>
+//         {
+//         },
+//         (error) =>
+//         {
+//             Debug.LogWarning($"Rewarded ad failed or was cancelled: {error}");
+//         },
+//         () =>
+//         {
+//             PerformRevival();
+//             CrazySDK.Game.GameplayStart();
+//         });
+// #else
+//         PerformRevival();
+// #endif
+//     }
+
+public void ReviveBoss()
     {
         EndlessShopData.RestoreCampaignCheckpoint();
-        if (EndlessModeManager.Instance != null) EndlessModeManager.Instance.OnBattleStart();
         if (PotionData.Instance != null)
         {
             PotionData.Instance.RestoreCheckpoint();
@@ -2238,12 +2345,30 @@ public class TurnManager : MonoBehaviour
         },
         () =>
         {
-            PerformRevival();
-            CrazySDK.Game.GameplayStart();
+            ReloadCurrentMatchScene();
         });
 #else
-        PerformRevival();
+        ReloadCurrentMatchScene();
 #endif
+    }
+
+    private void ReloadCurrentMatchScene()
+    {
+        Time.timeScale = 1f;
+        isBattleActive = false;
+        isEndingGame = false;
+        StopAllCoroutines();
+
+        string currentSceneName = SceneManager.GetActiveScene().name;
+
+        if (TransitionManager.Instance() != null && sequenceTransition != null)
+        {
+            TransitionManager.Instance().Transition(currentSceneName, sequenceTransition, 0f);
+        }
+        else
+        {
+            SceneManager.LoadScene(currentSceneName);
+        }
     }
 
     private void PerformRevival()
@@ -2321,7 +2446,11 @@ public class TurnManager : MonoBehaviour
 
             if (MusicManager.Instance != null)
             {
-                MusicManager.Instance.PlayMusicOnce(MusicManager.Instance.gameOver);
+                AudioClip endTune = currentGameMode == GameMode.Endless
+                    ? MusicManager.Instance.jingle12
+                    : MusicManager.Instance.gameOver;
+
+                MusicManager.Instance.PlayMusicOnce(endTune);
             }
 
             loseScreen.SetActive(true);
@@ -2581,6 +2710,65 @@ public class TurnManager : MonoBehaviour
         if (potionOptions != null) potionOptions.SetActive(false);
 
         StartCoroutine(StartTurn());
+    }
+    private IEnumerator PlayAndDestroyEffectRoutine(
+        GameObject effectPrefab,
+        Transform target,
+        float effectDuration,
+        bool? xRotationEffect = null,
+        float raiseAmount = 0f,
+        float? yRotationOffset = null,
+        bool? standUpright = null,
+        float xOffset = 0f,
+        float zOffset = 0f)
+    {
+        if (effectPrefab == null || target == null) yield break;
+
+        Vector3 effectPosition = target.position + new Vector3(xOffset, raiseAmount, zOffset);
+        GameObject effect = Instantiate(effectPrefab, effectPosition, Quaternion.identity);
+
+        effect.transform.SetParent(target);
+        effect.transform.SetParent(null);
+
+        if (yRotationOffset.HasValue)
+        {
+            Vector3 direction = Quaternion.Euler(0f, yRotationOffset.Value, 0f) * Vector3.forward;
+            effect.transform.rotation = Quaternion.LookRotation(direction);
+            HS_ProjectileMover mover = effect.GetComponent<HS_ProjectileMover>();
+            if (mover != null) mover.moveDirection = direction;
+        }
+
+        if (xRotationEffect.HasValue)
+        {
+            float xRotation = xRotationEffect.Value ? 90f : -90f;
+            effect.transform.Rotate(0f, xRotation, 0f);
+        }
+
+        if (standUpright.HasValue)
+        {
+            float xRotation = standUpright.Value ? 90f : -90f;
+            Vector3 currentEuler = effect.transform.rotation.eulerAngles;
+            currentEuler.x = xRotation;
+            effect.transform.rotation = Quaternion.Euler(currentEuler);
+        }
+
+        float waitTime = Mathf.Max(0.05f, effectDuration);
+        yield return new WaitForSeconds(waitTime);
+
+        if (effect != null)
+        {
+            foreach (ParticleSystem ps in effect.GetComponentsInChildren<ParticleSystem>())
+            {
+                ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+
+            foreach (AudioSource src in effect.GetComponentsInChildren<AudioSource>())
+            {
+                src.Stop();
+            }
+
+            Destroy(effect);
+        }
     }
 
     public void ExecuteHealingOrCureItem(EndlessItemDefinition itemDef)

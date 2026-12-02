@@ -11876,6 +11876,10 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
       value: HideCreditsReal
       objectReference: {fileID: 0}
+    - target: {fileID: 3373041062817497718, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3498242716262894931, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       propertyPath: m_LocalRotation.w
       value: 0
@@ -12026,6 +12030,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5080362037884209092, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5133710425155474269, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5325763139635127779, guid: 6732f487abcda8d45895513a83a8a0e9, type: 3}
