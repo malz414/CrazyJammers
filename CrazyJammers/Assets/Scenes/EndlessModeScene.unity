@@ -6858,36 +6858,22 @@ PrefabInstance:
       objectReference: {fileID: 212048924}
     - target: {fileID: 1143346409140994859, guid: fec496db80a07c640a9a640f4b6a9472, type: 3}
       propertyPath: 'introText.Array.data[0]'
-      value: 'Once upon a time, there was a creature who could mimic and repurpose
-        the abilities of every living being.
+      value: 'Many champions were sent to slay the creature, but one by one, they
+        fell.
 
-        
 
-        Feared for its
-        boundless power, the people labeled it a monster and sealed it away from
-        the world.
+        Now, as a desperate last resort, the kingdoms have united
+        as one. Their armies march forward, vowing not to stop until the monster
+        is utterly destroyed.
 
-        
 
-        Many heroes were sent to slay the creature,
-        but one by one, they fell.
 
-        
-
-        Now, with their champions
-        defeated and desperation setting in, all the kingdoms have united. Their
-        armies march as one, vowing not to stop until the monster is utterly destroyed.
-
-        
-
-        But
-        the creature, fueled by bitterness and forged in solitude, awaits them with
-        a wicked grin, ready for war.'
+        The creature awaits them with a wicked grin,
+        ready for war.'
       objectReference: {fileID: 0}
     - target: {fileID: 1143346409140994859, guid: fec496db80a07c640a9a640f4b6a9472, type: 3}
       propertyPath: 'enemyQuote.Array.data[0]'
-      value: We are the united legions of every kingdom, and beyond. Your reign of
-        terror ends now.
+      value: We are the united legions of the world. Your reign of terror ends now!
       objectReference: {fileID: 0}
     - target: {fileID: 1171021709324416019, guid: fec496db80a07c640a9a640f4b6a9472, type: 3}
       propertyPath: m_Color.a

@@ -3563,6 +3563,26 @@ PrefabInstance:
       propertyPath: sequenceTransition
       value: 
       objectReference: {fileID: 11400000, guid: 013263c83b6a84c4d95beaa8bd163ac8, type: 2}
+    - target: {fileID: 1143346409140994859, guid: fec496db80a07c640a9a640f4b6a9472, type: 3}
+      propertyPath: 'introText.Array.data[0]'
+      value: 'Once upon a time, there was a creature who could imitate and repurpose
+        the abilities of every living being.
+
+
+
+        In fear of his immense power,
+        people deemed him as a monster and sealed him away from society.
+
+
+
+        To
+        this day, the mightiest heroes are sent out to eradicate the abhorred creature.
+
+
+
+        The
+        monster, full of resentment, eagerly awaits battle.'
+      objectReference: {fileID: 0}
     - target: {fileID: 1171021709324416019, guid: fec496db80a07c640a9a640f4b6a9472, type: 3}
       propertyPath: m_Color.a
       value: 0.56078434
