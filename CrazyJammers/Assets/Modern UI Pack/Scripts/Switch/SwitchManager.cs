@@ -177,7 +177,7 @@ namespace Michsky.MUIP
                 StartCoroutine("DisableAnimator");
             }
 
-            switchAnimator.enabled = true;
+            if(switchAnimator != null) switchAnimator.enabled = true;
 
             if (isOn && switchAnimator.gameObject.activeInHierarchy) { switchAnimator.Play("On Instant"); }
             else if (!isOn && switchAnimator.gameObject.activeInHierarchy) { switchAnimator.Play("Off Instant"); }
