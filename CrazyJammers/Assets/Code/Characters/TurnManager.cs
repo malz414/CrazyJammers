@@ -2417,6 +2417,12 @@ public void ReviveBoss()
 
             winScreen.SetActive(true);
             MainUIParent.SetActive(false);
+
+            ProgressionBarUI levelBar = winScreen.GetComponentInChildren<ProgressionBarUI>(true);
+            if (levelBar != null)
+            {
+                levelBar.PlayRegularLevelUpAnimation(currentMatchNumber, 2000);
+            }
         }
         else
         {
@@ -2443,6 +2449,15 @@ public void ReviveBoss()
 
             loseScreen.SetActive(true);
             MainUIParent.SetActive(false);
+
+            if (currentGameMode == GameMode.Endless)
+            {
+                ProgressionBarUI rankBar = loseScreen.GetComponentInChildren<ProgressionBarUI>(true);
+                if (rankBar != null)
+                {
+                    rankBar.PlayEndlessRankAnimation(currentScore);
+                }
+            }
 
             if (revived && reviveButton != null)
             {
