@@ -161,7 +161,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   characterName: Knight
-  maxHealth: 179
+  maxHealth: 1
   currentHealth: 1
   barrierCount: 0
   burning: 0
