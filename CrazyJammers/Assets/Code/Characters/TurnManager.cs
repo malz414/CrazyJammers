@@ -252,6 +252,7 @@ public class TurnManager : MonoBehaviour
     private bool heroAniPlayed = false;
 
     public int bideAttribute = 0;
+    private bool bideUpgradePending = false;
     public float heroBideLevelBase = 1.0f;
     private float randomChance;
     private bool attackExtra = false;
@@ -483,17 +484,59 @@ public class TurnManager : MonoBehaviour
         if (target != null) target.position = startPos;
     }
 
-        private void LogActiveBadgesOnMatchStart()
+public float GetBideDamageReduction()
+{
+    if (currentGameMode == GameMode.Endless)
     {
-        Debug.Log(
-            $"[BadgeDebug] Match Start (Mode={currentGameMode}, Match={currentMatchNumber}, Rank={EndlessRankData.CurrentRank}) | " +
-            $"Survive={EndlessRankData.IsActive(BadgeId.Survive)} | " +
-            $"Drop={EndlessRankData.IsActive(BadgeId.Drop)} | " +
-            $"Bide={EndlessRankData.IsActive(BadgeId.Bide)} | " +
-            $"Move={EndlessRankData.IsActive(BadgeId.Move)} | " +
-            $"Archer={EndlessRankData.IsActive(BadgeId.Archer)}"
-        );
+        return 0.60f;
     }
+
+    switch (currentMatchNumber)
+    {
+        case 1: return 0.40f;
+        case 2: return 0.45f;
+        case 3: return 0.50f;
+        case 4: return 0.55f;
+        default: return 0.60f;
+    }
+}
+
+private void ConsumeBideTurn()
+{
+    if (bideAttribute > 0)
+    {
+        bideAttribute--;
+    }
+
+    if (bideAttribute <= 0)
+    {
+        ResetBideState();
+    }
+    else if (hero != null)
+    {
+        hero.bideBuff = true;
+        bideBuff = true;
+    }
+}
+
+private void ResetBideState()
+{
+    bideAttribute = 0;
+    bideUpgradePending = false;
+    bideBuff = false;
+
+    foreach (var attack in attacksReset)
+    {
+        if (attack != null) attack.upgradeLevel = 0;
+    }
+
+    if (hero != null)
+    {
+        hero.bideLevel = hero.bideLevelBase;
+        hero.bideUses = 0;
+        hero.bideBuff = false;
+    }
+}
     public void StartBattle()
     {
         isEndingGame = false;
@@ -503,7 +546,6 @@ public class TurnManager : MonoBehaviour
         enemies = new List<Enemy> { null, null, null, null };
         aliveEnemies = new List<Enemy>();
         allEncounteredMoves.Clear();
-        LogActiveBadgesOnMatchStart();
 
         totalEnemiesKilled = 0;
         currentScore = 0;
@@ -562,6 +604,7 @@ public class TurnManager : MonoBehaviour
 
         GameObject bossObj = SpawnPrefabAtPosition(bossPrefab, bossSpawn);
         hero = bossObj.GetComponent<Hero>();
+        hero.SetAnchorTransform(bossSpawn.position, bossSpawn.rotation);
         
         hero.bideLevel = heroBideLevelBase;
         hero.bideLevelBase = heroBideLevelBase;
@@ -574,7 +617,7 @@ public class TurnManager : MonoBehaviour
         hero.RemoveBurns();
         hero.RemoveHeroBurns();
         hero.burning = 0;
-        if (EndlessRankData.IsActive(BadgeId.Drop) || EndlessRankData.IsActive(BadgeId.Max))
+        if (EndlessRankData.IsActive(BadgeId.MaxHp) || EndlessRankData.IsActive(BadgeId.Max))
         {
             int bonusHp = Mathf.RoundToInt(hero.maxHealth * 0.25f);
             hero.maxHealth += bonusHp;
@@ -942,7 +985,7 @@ public class TurnManager : MonoBehaviour
                 if (!enemyAttacksByIndex.Contains(enemyAttack)) enemyAttacksByIndex.Add(enemyAttack);
                 if (!previousTurnMoves.Contains(enemyAttack)) previousTurnMoves.Add(enemyAttack);
 
-                if (hero.bideUses == 2)
+                if (hero.bideUses >= 2)
                 {
                     enemyAttacksByIndex.Clear();
                     enemyAttacksByIndex.AddRange(previousTurnMoves);
@@ -1154,9 +1197,13 @@ public class TurnManager : MonoBehaviour
         yield return new WaitForSeconds(.5f);
         if (!isBattleActive) yield break;
 
-        hero.StartCoroutine(hero.ResetTransformRoutine(0f));
+        hero.RequestResetTransform(0f);
 
-        hero.bideBuff = false;
+        if (bideAttribute <= 0)
+        {
+            hero.bideBuff = false;
+            bideBuff = false;
+        }
         hero.UpdateEffects();
 
         if (hero.burning > 0)
@@ -1202,17 +1249,11 @@ public class TurnManager : MonoBehaviour
             yield return new WaitForSeconds(1f);
             usedMove1.text = "";
             usedMoveGO.SetActive(false);
+            ConsumeBideTurn();
             if (isBattleActive) StartCoroutine(StartTurn());
         }
         else
         {
-            if (bideAttribute > 0) bideAttribute--;
-            if (bideAttribute == 0)
-            {
-                hero.bideLevel = hero.bideLevelBase;
-                hero.bideUses = 0;
-            }
-
             enemyAttacksByIndex.Clear();
 
             if (bideAttribute > 0 && hero.bideUses >= 2)
@@ -1249,7 +1290,6 @@ public class TurnManager : MonoBehaviour
             if (isBattleActive) ShowAttackSelectionUI();
         }
     }
-
     private void SetupAttackDropdowns()
     {
         attackDropdown.onValueChanged.AddListener(OnAttack1Selected);
@@ -1300,13 +1340,15 @@ public class TurnManager : MonoBehaviour
 
                 currentlyDisplayedAttacks.Add(attack);
 
-                if (bideAttribute >= 1)
+                if (bideUpgradePending)
                 {
                     attack.upgradeLevel += 1;
                     if (attack.upgradeLevel > 3) attack.upgradeLevel = 3;
                 }
             }
         }
+
+        bideUpgradePending = false;
 
         attackDropdown.ClearOptions();
         attackDropdown2.ClearOptions();
@@ -1476,26 +1518,27 @@ public class TurnManager : MonoBehaviour
     }
 
     public void OnBideButtonClicked()
+{
+    if (!isBattleActive) return;
+
+    bool bideSuccessful = hero.UseBide();
+
+    if (bideSuccessful)
     {
-        if (!isBattleActive) return;
-
-        bool bideSuccessful = hero.UseBide();
-
-        if (bideSuccessful)
-        {
-            isPlayerCommandPhase = false;
-            UpdateSoulMeterUI(isPlayerTurn: false);
-            ApplyEffectWithDelay(bideVFX, hero.transform, 0f, 2.0f, true, 0f, null, false);
-            bideAttribute = 2;
-            attackOptionsParent.SetActive(false);
-            if (potionOptions != null) potionOptions.SetActive(false);
-            hero.bideBuff = true;
-            bideBuff = true;
-            usedMove1.text = "You bided for a turn";
-            usedMoveGO.SetActive(true);
-            StartCoroutine(StartTurn());
-        }
+        isPlayerCommandPhase = false;
+        UpdateSoulMeterUI(isPlayerTurn: false);
+        ApplyEffectWithDelay(bideVFX, hero.transform, 0f, 2.0f, true, 0f, null, false);
+        bideAttribute = 2;
+        bideUpgradePending = true;
+        attackOptionsParent.SetActive(false);
+        if (potionOptions != null) potionOptions.SetActive(false);
+        hero.bideBuff = true;
+        bideBuff = true;
+        usedMove1.text = "You bided for a turn";
+        usedMoveGO.SetActive(true);
+        StartCoroutine(StartTurn());
     }
+}
 
     public void OnPotionClicked()
     {
@@ -2078,11 +2121,9 @@ public class TurnManager : MonoBehaviour
             if (attack != null) attack.upgradeLevel = 0;
         }
 
-        bideAttribute = 0;
-        hero.bideLevel = hero.bideLevelBase;
-        hero.bideUses = 0;
-        hero.bideBuff = false;
-
+        hero.RequestResetTransform(0.25f);
+        ConsumeBideTurn();
+        heroAniPlayed = false;
         heroAniPlayed = false;
 
         if (isBattleActive) StartCoroutine(StartTurn());
@@ -2616,10 +2657,8 @@ public void ReviveBoss()
         {
             if (attack != null) attack.upgradeLevel = 0;
         }
-        bideAttribute = 0;
-        hero.bideLevel = hero.bideLevelBase;
-        hero.bideUses = 0;
-        hero.bideBuff = false;
+        hero.RequestResetTransform(0.25f);
+        ConsumeBideTurn();
         heroAniPlayed = false;
 
         isExecutingUltimate = false;
@@ -2710,8 +2749,15 @@ public void ReviveBoss()
 
         isPlayerCommandPhase = false;
 
-        if (bideAttribute > 0) bideAttribute = 2;
-        if (bideAttribute == 0) { hero.bideLevel = hero.bideLevelBase; hero.bideUses = 0; }
+        if (bideAttribute > 0)
+            {
+                hero.bideBuff = true;
+                bideBuff = true;
+            }
+            else
+            {
+                ResetBideState();
+            }
 
         UpdateSoulMeterUI(isPlayerTurn: false);
         if (attackOptionsParent != null) attackOptionsParent.SetActive(false);

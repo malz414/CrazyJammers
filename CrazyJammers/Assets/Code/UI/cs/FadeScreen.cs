@@ -1,6 +1,5 @@
 using Code.Core.Events;
 using Code.Utility.Events;
-using NUnit.Framework;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -67,14 +66,12 @@ public class FadeScreen : MonoBehaviour
 
     void Start()
     {
-        // First Match takes priority: type out the intro text and wait for the Next button
         if (FirstMatch && !mainMenu)
         {
             StartCoroutine(RunFirstMatchIntroSequence(GetFirstMatchIntroText()));
             return;
         }
 
-        // First-time Endless Mode intro: runs once on first Endless run, then never again
         if (firstEndlessRun && !mainMenu)
         {
             bool hasSeenEndlessIntro = PlayerPrefs.GetInt(FIRST_ENDLESS_INTRO_KEY, 0) == 1;
@@ -87,7 +84,6 @@ public class FadeScreen : MonoBehaviour
             }
         }
 
-        // Don't run battle setup logic if we are just in the Main Menu!
         if (startInstantly && !mainMenu)
         {
             if (skipped) return;
@@ -136,43 +132,14 @@ public class FadeScreen : MonoBehaviour
             fadeScreen.blocksRaycasts = true;
         }
 
-        if (skipButton != null) skipButton.SetActive(false);
+        if (skipButton != null) skipButton.SetActive(true);
 
         if (prologueTextUI != null && !string.IsNullOrEmpty(textToType))
         {
             yield return StartCoroutine(TypeText(textToType));
         }
-
-        // Reveal the Next button after typing finishes; pressing it calls SkipToGame() to show the quote box
-        if (skipButton != null) skipButton.SetActive(true);
     }
 
-    private IEnumerator RunFirstMatchIntroSequence()
-    {
-        skipped = false;
-
-        if (fadeScreen != null)
-        {
-            fadeScreen.gameObject.SetActive(true);
-            fadeScreen.alpha = 1f;
-            fadeScreen.interactable = true;
-            fadeScreen.blocksRaycasts = true;
-        }
-        
-
-        if (skipButton != null) skipButton.SetActive(false);
-
-        if (prologueTextUI != null && introText != null && introText.Length > 0)
-        {
-            yield return StartCoroutine(TypeText(introText[0]));
-        }
-        MusicManager.Instance.PlayMusic(MusicManager.Instance.prologueMusic2);
-
-        // Reveal the Next button after typing finishes; pressing it calls SkipToGame() to show the quote box
-        if (skipButton != null) skipButton.SetActive(true);
-    }
-
-    // Wire your Next / Skip button's OnClick() event to this method
     public void SkipToGame()
     {
         if (skipped) return;
@@ -181,6 +148,12 @@ public class FadeScreen : MonoBehaviour
         StopAllCoroutines();
 
         if (skipButton != null) skipButton.SetActive(false);
+
+        if (mainMenu && mainMenuManager != null)
+        {
+            mainMenuManager.HideCredits();
+            return;
+        }
 
         if (fadeScreen != null)
         {
@@ -226,12 +199,14 @@ public class FadeScreen : MonoBehaviour
 
     private IEnumerator RunIntroSequence()
     {
+        skipped = false;
+
         if (TransitionManager.Instance() != null && sequenceTransition != null)
             TransitionManager.Instance().Transition(sequenceTransition, 0f);
 
-        yield return new WaitForSeconds(1f);
-
         if (skipButton != null) skipButton.SetActive(true);
+
+        yield return new WaitForSeconds(1f);
 
         if (mainMenuScreen != null)
         {

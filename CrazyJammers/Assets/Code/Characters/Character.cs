@@ -66,37 +66,40 @@ public abstract class Character : MonoBehaviour
         float appliedMultiplier = 1f;
 
         if (barrierCount > 0 && bideBuff)
-        {
-            barrierCount--;
-            bideBuff = false;
-            barrierUsed = true;
-            bideDefUsed = true;
+{
+    float bideReduction = TurnManager.Instance != null ? TurnManager.Instance.GetBideDamageReduction() : 0.40f;
+    float bideRemaining = Mathf.Clamp01(1f - bideReduction);
 
-            appliedMultiplier = Mathf.Max(0f, bideDefenseMultiplier - 0.20f);
-            damage = Mathf.RoundToInt(damage * appliedMultiplier);
-            currentHealth -= damage;
-        }
-        else if (barrierCount > 0)
-        {
-            barrierCount--;
-            barrierUsed = true;
-            appliedMultiplier = 0.80f;
+    barrierCount--;
+    barrierUsed = true;
+    bideDefUsed = true;
 
-            damage = Mathf.RoundToInt(damage * 0.80f);
-            currentHealth -= damage;
-        }
-        else if (bideBuff)
-        {
-            bideDefUsed = true;
-            appliedMultiplier = bideDefenseMultiplier;
+    appliedMultiplier = Mathf.Clamp01(0.80f * bideRemaining);
+    damage = Mathf.RoundToInt(damage * appliedMultiplier);
+    currentHealth -= damage;
+}
+else if (barrierCount > 0)
+{
+    barrierCount--;
+    barrierUsed = true;
+    appliedMultiplier = 0.80f;
 
-            damage = Mathf.RoundToInt(damage * bideDefenseMultiplier);
-            currentHealth -= damage;
-        }
-        else
-        {
-            currentHealth -= damage;
-        }
+    damage = Mathf.RoundToInt(damage * 0.80f);
+    currentHealth -= damage;
+}
+else if (bideBuff)
+{
+    float bideReduction = TurnManager.Instance != null ? TurnManager.Instance.GetBideDamageReduction() : 0.40f;
+
+    bideDefUsed = true;
+    appliedMultiplier = Mathf.Clamp01(1f - bideReduction);
+    damage = Mathf.RoundToInt(damage * appliedMultiplier);
+    currentHealth -= damage;
+}
+else
+{
+    currentHealth -= damage;
+}
 
         Debug.Log($"[DEFENSE DIAGNOSTIC] {gameObject.name} | Incoming Dmg: {incomingDamage} | Barrier Applied: {barrierUsed} | Bide Defense Applied: {bideDefUsed} | Mitigation Multiplier: {appliedMultiplier} | Final Dmg Taken: {damage}");
 
@@ -148,10 +151,7 @@ public abstract class Character : MonoBehaviour
         if (paraIcon != null) paraIcon.SetActive(false);
     }
 
-    public void DoAttackAnimation()
-    {
-        animator.SetTrigger("Attack");
-    }
+  
 
     private IEnumerator DoHitRoutine(int damage)
     {
@@ -184,10 +184,15 @@ public abstract class Character : MonoBehaviour
         EventBus.Publish(statusUpdateEvent);
     }
 
-    public void DoHitAnimation()
-    {
-        animator.Play("Hit", 0, 0f);
-    }
+    public virtual void DoAttackAnimation()
+{
+    animator.SetTrigger("Attack");
+}
+
+public virtual void DoHitAnimation()
+{
+    animator.Play("Hit", 0, 0f);
+}
 
     public void DoDeathAnimation()
     {

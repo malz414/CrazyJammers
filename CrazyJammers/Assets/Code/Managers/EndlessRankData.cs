@@ -4,8 +4,9 @@ using UnityEngine;
 
 public enum BadgeId
 {
-    Survive = 1,    // Rank 1: 15% chance to survive lethal hit/status with 1 HP (no consecutive proc)
-    Drop = 2,       // Rank 2: Drop rate boost (future mechanic)
+    
+    Survival = 1,    // Rank 1: 15% chance to survive lethal hit/status with 1 HP (no consecutive proc)
+    MaxHp = 2,       // Rank 2: Drop rate boost (future mechanic)
     Bide = 3,       // Rank 3: Bide up to 3x in a row + bide power-up
     Move = 4,       // Rank 4: Base move pool up to 5 (without Bide)
     Cleric = 5,     // Rank 5: Ultimate heals 20% Max HP
@@ -42,12 +43,12 @@ public static class EndlessRankData
     public static readonly RankThreshold[] Ranks = new RankThreshold[]
     {
         new RankThreshold { rank = 0,  requiredRunScore = 0,     unlockedBadge = 0,               badgeName = "Unranked",        description = "Starting rank.", easyStarterBadge = false },
-        new RankThreshold { rank = 1,  requiredRunScore = 2000,  unlockedBadge = BadgeId.Survive,   badgeName = "Survive Badge",   description = "15% chance to survive a KO hit or status with 1 HP (cannot trigger consecutively).", easyStarterBadge = true },
-        new RankThreshold { rank = 2,  requiredRunScore = 5000,  unlockedBadge = BadgeId.Drop,      badgeName = "Drop Badge",      description = "Increases Boss Max HP by 25%.", easyStarterBadge = true },
+        new RankThreshold { rank = 1,  requiredRunScore = 2000,  unlockedBadge = BadgeId.Survival,  badgeName = "Survival Badge",  description = "15% chance to survive a KO hit or status with 1 HP (cannot trigger consecutively).", easyStarterBadge = true },
+        new RankThreshold { rank = 2,  requiredRunScore = 5000,  unlockedBadge = BadgeId.MaxHp,     badgeName = "Max HP Badge",    description = "Increases Boss Max HP by 25%.", easyStarterBadge = true },
         new RankThreshold { rank = 3,  requiredRunScore = 7500,  unlockedBadge = BadgeId.Bide,      badgeName = "Bide Badge",      description = "Bide up to 3 times in a row with extra power.", easyStarterBadge = false },
-        new RankThreshold { rank = 4,  requiredRunScore = 10000, unlockedBadge = BadgeId.Move,      badgeName = "Move Badge",      description = "Raises base move pool (without Bide) up to 5.", easyStarterBadge = true },
-        new RankThreshold { rank = 5,  requiredRunScore = 12000, unlockedBadge = BadgeId.Cleric,    badgeName = "Cleric Badge",    description = "Ultimate Move restores 20% of Max HP.", easyStarterBadge = true },
-        new RankThreshold { rank = 6,  requiredRunScore = 15000, unlockedBadge = BadgeId.Archer,    badgeName = "Archer Badge",    description = "30% chance to paralyze the next set of enemies after Ultimate.", easyStarterBadge = false },
+        new RankThreshold { rank = 4,  requiredRunScore = 10000, unlockedBadge = BadgeId.Cleric,    badgeName = "Cleric Badge",    description = "Ultimate Move restores 20% of Max HP.", easyStarterBadge = true },
+        new RankThreshold { rank = 5,  requiredRunScore = 12000, unlockedBadge = BadgeId.Archer,    badgeName = "Archer Badge",    description = "30% chance to paralyze the next set of enemies after Ultimate.", easyStarterBadge = false },
+        new RankThreshold { rank = 6,  requiredRunScore = 15000, unlockedBadge = BadgeId.Move,      badgeName = "Move Badge",      description = "Raises base move pool (without Bide) up to 5.", easyStarterBadge = true },
         new RankThreshold { rank = 7,  requiredRunScore = 17500, unlockedBadge = BadgeId.Mage,      badgeName = "Mage Badge",      description = "20% chance to burn the next set of enemies after Ultimate.", easyStarterBadge = false },
         new RankThreshold { rank = 8,  requiredRunScore = 20000, unlockedBadge = BadgeId.Knight,    badgeName = "Knight Badge",    description = "Next set of enemies after Ultimate loses 15% HP.", easyStarterBadge = false },
         new RankThreshold { rank = 9,  requiredRunScore = 25000, unlockedBadge = BadgeId.Recovery,  badgeName = "Recovery Badge",  description = "Full HP & cure status automatically every 10 waves.", easyStarterBadge = true },
@@ -57,8 +58,7 @@ public static class EndlessRankData
         new RankThreshold { rank = 13, requiredRunScore = 42000, unlockedBadge = BadgeId.Inflict,   badgeName = "Inflict Badge",   description = "Enemies can have Burn and Paralysis at the same time.", easyStarterBadge = false },
         new RankThreshold { rank = 14, requiredRunScore = 50000, unlockedBadge = BadgeId.Paralysis, badgeName = "Paralysis Badge", description = "Automatically bides when paralyzed.", easyStarterBadge = false },
         new RankThreshold { rank = 15, requiredRunScore = 65000, unlockedBadge = BadgeId.BideDef,   badgeName = "Bide Def Badge",  description = "Greatly increases Bide's defense shield.", easyStarterBadge = true },
-        new RankThreshold { rank = 16, requiredRunScore = 80000, unlockedBadge = BadgeId.Supreme,   badgeName = "Supreme Badge",   description = "Max Bide power & unlocks Global Leaderboard.", easyStarterBadge = true }
-    };
+        new RankThreshold { rank = 16, requiredRunScore = 80000, unlockedBadge = BadgeId.Supreme,   badgeName = "Supreme Badge",   description = "Max Bide power & unlocks Global Leaderboard.", easyStarterBadge = true } };
 
     public static int BestRunScore
     {

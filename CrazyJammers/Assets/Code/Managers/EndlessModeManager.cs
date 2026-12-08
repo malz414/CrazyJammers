@@ -47,6 +47,8 @@ public class EndlessModeManager : MonoBehaviour
     [Tooltip("Seconds to wait after entering Endless Mode before pausing for the unlock popup.")]
     [SerializeField] private float endlessUnlockNotifDelay = 1.5f;
     private bool hasScheduledEndlessNotif = false;
+    public int LastRunPreviousRank { get; private set; }
+public int LastRunNewRank { get; private set; }
     
     private class PauseWhilePopupOpen : MonoBehaviour
     {
@@ -446,13 +448,15 @@ public class EndlessModeManager : MonoBehaviour
         {
             EndlessShopData.AddGald(earnedGald);
         }
-
-        bool rankedUp = EndlessRankData.EvaluateRunScore(
+bool rankedUp = EndlessRankData.EvaluateRunScore(
             finalScore,
             out int previousRank,
             out int newRank,
             out System.Collections.Generic.List<BadgeId> newlyUnlockedBadges
         );
+
+        LastRunPreviousRank = previousRank;
+        LastRunNewRank = newRank;
 
         Debug.Log($"[RankDebug] Run Score: {finalScore} | RankedUp: {rankedUp} | Rank: {previousRank} -> {newRank} | Unlocked Badges: {newlyUnlockedBadges.Count} | ShopUnlocked: {EndlessShopData.IsShopUnlocked} | WasAlreadyUnlocked: {wasShopAlreadyUnlockedThisRun}");
     

@@ -16,8 +16,8 @@ public class ProgressionBarUI : MonoBehaviour
     public float startDelay = 0.35f;
     public float fillDuration = 1.25f;
 
-    [Header("Endless Rank Thresholds")]
-    public List<int> rankXpThresholds = new List<int> { 5000, 10000, 20000, 35000, 50000 };
+    [Header("Fallback Thresholds")]
+    public List<int> rankXpThresholds = new List<int> { 2000, 5000, 7500, 10000, 12000 };
     public int overflowThresholdStep = 20000;
 
     private Coroutine activeRoutine;
@@ -35,52 +35,57 @@ public class ProgressionBarUI : MonoBehaviour
     }
 
     private IEnumerator EndlessRankRoutine(int scoreEarned)
-{
-    int currentRank = PlayerPrefs.GetInt("EndlessRank", 1);
-    int currentXp = PlayerPrefs.GetInt("EndlessRankXP", 0);
-    int requiredXp = GetThresholdForRank(currentRank);
-    int remainingXpToAdd = scoreEarned;
-
-    if (currentLabelText != null)
     {
-        currentLabelText.gameObject.SetActive(true);
-        currentLabelText.text = $"Rank {currentRank}";
-    }
-    if (upLabelText != null) upLabelText.gameObject.SetActive(false);
+        int maxRank = (EndlessRankData.Ranks != null && EndlessRankData.Ranks.Length > 0)
+            ? EndlessRankData.Ranks.Length - 1
+            : 16;
 
-    UpdateBarVisuals(currentXp, requiredXp);
+        int previousRank = EndlessModeManager.Instance != null
+            ? EndlessModeManager.Instance.LastRunPreviousRank
+            : EndlessRankData.CurrentRank;
 
-    yield return new WaitForSecondsRealtime(startDelay);
+        int newRank = EndlessModeManager.Instance != null
+            ? EndlessModeManager.Instance.LastRunNewRank
+            : EndlessRankData.CurrentRank;
 
-    while (remainingXpToAdd > 0)
-    {
-        int startXp = currentXp;
-        int xpNeededToCap = requiredXp - currentXp;
-        int xpAddedThisStep = Mathf.Min(remainingXpToAdd, xpNeededToCap);
-        int endXp = startXp + xpAddedThisStep;
+        int displayedRank = Mathf.Clamp(previousRank, 0, maxRank);
+        int targetRank = Mathf.Clamp(newRank, displayedRank, maxRank);
 
-        float elapsed = 0f;
-        while (elapsed < fillDuration)
+        int nextRank = Mathf.Min(displayedRank + 1, maxRank);
+        int requiredScore = GetThresholdForRank(nextRank);
+
+        if (currentLabelText != null)
         {
-            elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / fillDuration);
-            int animatedXp = Mathf.RoundToInt(Mathf.Lerp(startXp, endXp, t));
-            UpdateBarVisuals(animatedXp, requiredXp);
-            yield return null;
+            currentLabelText.gameObject.SetActive(true);
+            currentLabelText.text = $"Rank {displayedRank}";
         }
+        if (upLabelText != null) upLabelText.gameObject.SetActive(false);
 
-        UpdateBarVisuals(endXp, requiredXp);
-        currentXp = endXp;
-        remainingXpToAdd -= xpAddedThisStep;
+        UpdateBarVisuals(0, requiredScore);
 
-        if (currentXp >= requiredXp)
+        yield return new WaitForSecondsRealtime(startDelay);
+
+        while (displayedRank < targetRank)
         {
+            nextRank = Mathf.Min(displayedRank + 1, maxRank);
+            requiredScore = GetThresholdForRank(nextRank);
+
+            float elapsed = 0f;
+            while (elapsed < fillDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / fillDuration);
+                int animatedScore = Mathf.RoundToInt(Mathf.Lerp(0, requiredScore, t));
+                UpdateBarVisuals(animatedScore, requiredScore);
+                yield return null;
+            }
+
+            UpdateBarVisuals(requiredScore, requiredScore);
+
             if (currentLabelText != null) currentLabelText.gameObject.SetActive(false);
             if (upLabelText != null) upLabelText.gameObject.SetActive(true);
 
-            currentRank++;
-            currentXp = 0;
-            requiredXp = GetThresholdForRank(currentRank);
+            displayedRank = nextRank;
 
             yield return new WaitForSecondsRealtime(0.75f);
 
@@ -88,17 +93,44 @@ public class ProgressionBarUI : MonoBehaviour
             if (currentLabelText != null)
             {
                 currentLabelText.gameObject.SetActive(true);
-                currentLabelText.text = $"Rank {currentRank}";
+                currentLabelText.text = $"Rank {displayedRank}";
             }
-
-            UpdateBarVisuals(0, requiredXp);
         }
-    }
 
-    PlayerPrefs.SetInt("EndlessRank", currentRank);
-    PlayerPrefs.SetInt("EndlessRankXP", currentXp);
-    PlayerPrefs.Save();
-}
+        if (displayedRank >= maxRank)
+        {
+            int maxThreshold = GetThresholdForRank(maxRank);
+            float elapsed = 0f;
+            while (elapsed < fillDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / fillDuration);
+                int animatedScore = Mathf.RoundToInt(Mathf.Lerp(0, scoreEarned, t));
+                UpdateBarVisuals(animatedScore, maxThreshold);
+                yield return null;
+            }
+            UpdateBarVisuals(scoreEarned, maxThreshold);
+            yield break;
+        }
+
+        int finalNextRank = Mathf.Min(displayedRank + 1, maxRank);
+        int finalRequired = GetThresholdForRank(finalNextRank);
+        int clampedFinalScore = Mathf.Min(scoreEarned, finalRequired);
+
+        UpdateBarVisuals(0, finalRequired);
+
+        float finalElapsed = 0f;
+        while (finalElapsed < fillDuration)
+        {
+            finalElapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(finalElapsed / fillDuration);
+            int animatedScore = Mathf.RoundToInt(Mathf.Lerp(0, clampedFinalScore, t));
+            UpdateBarVisuals(animatedScore, finalRequired);
+            yield return null;
+        }
+
+        UpdateBarVisuals(clampedFinalScore, finalRequired);
+    }
 
     private IEnumerator RegularLevelUpRoutine(int startingLevel, int expAmount)
     {
@@ -143,6 +175,11 @@ public class ProgressionBarUI : MonoBehaviour
 
     private int GetThresholdForRank(int rank)
     {
+        if (EndlessRankData.Ranks != null && EndlessRankData.Ranks.Length > 0)
+        {
+            return Mathf.Max(1, EndlessRankData.GetScoreRequiredForRank(rank));
+        }
+
         int index = Mathf.Max(0, rank - 1);
         if (rankXpThresholds != null && index < rankXpThresholds.Count)
         {

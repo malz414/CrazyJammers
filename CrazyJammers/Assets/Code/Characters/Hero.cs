@@ -16,16 +16,127 @@ public class Hero : Character
     public Vector3 startPosition;
     public Quaternion startRotation;
     private bool surviveBadgeTriggeredLastTime = false;
+    [SerializeField] private float attackResetDelay = 0.85f;
+[SerializeField] private float hitResetDelay = 0.45f;
+[SerializeField] private float standardDeathYOffset = -1f;
+[SerializeField] private float endlessDeathYOffset = 0f;
+[SerializeField] private Vector3 endlessDeathPositionOffset = Vector3.zero;
+
+private Coroutine resetTransformCoroutine;
+private bool anchorInitialized = false;
   
     protected override void Start()
+{
+    base.Start();
+    if (!anchorInitialized)
     {
-        base.Start();
-        originalY = transform.position.y;
-        startPosition = transform.position;
-        startRotation = transform.rotation;
-        allAttacks = new List<AttackSO>(); 
+        SetAnchorTransform(transform.position, transform.rotation);
+    }
+    allAttacks = new List<AttackSO>();
+}
+
+public void SetAnchorTransform(Vector3 position, Quaternion rotation)
+{
+    startPosition = position;
+    startRotation = rotation;
+    originalY = position.y;
+    anchorInitialized = true;
+}
+
+public override void DoAttackAnimation()
+{
+    base.DoAttackAnimation();
+    RequestResetTransform(attackResetDelay);
+}
+
+public override void DoHitAnimation()
+{
+    base.DoHitAnimation();
+    if (!dead && currentHealth > 0)
+    {
+        RequestResetTransform(hitResetDelay);
+    }
+}
+
+public void RequestResetTransform(float delay)
+{
+    if (dead || !gameObject.activeInHierarchy) return;
+
+    if (resetTransformCoroutine != null)
+    {
+        StopCoroutine(resetTransformCoroutine);
     }
 
+    resetTransformCoroutine = StartCoroutine(ResetTransformRoutine(delay));
+}
+
+protected override void Die()
+{
+    dead = true;
+
+    if (resetTransformCoroutine != null)
+    {
+        StopCoroutine(resetTransformCoroutine);
+        resetTransformCoroutine = null;
+    }
+
+    if (lerpCoroutine != null)
+    {
+        StopCoroutine(lerpCoroutine);
+        lerpCoroutine = null;
+    }
+
+    bool isEndless = TurnManager.Instance != null && TurnManager.Instance.currentGameMode == TurnManager.GameMode.Endless;
+
+    if (isEndless)
+    {
+        Vector3 groundedPos = startPosition + endlessDeathPositionOffset;
+        transform.position = groundedPos;
+        transform.rotation = startRotation;
+
+        if (!Mathf.Approximately(endlessDeathYOffset, 0f))
+        {
+            lerpCoroutine = StartCoroutine(LerpYPosition(groundedPos.y, groundedPos.y + endlessDeathYOffset, .5f, .5f));
+        }
+    }
+    else
+    {
+        transform.position = new Vector3(transform.position.x, originalY, transform.position.z);
+        lerpCoroutine = StartCoroutine(LerpYPosition(originalY, originalY + standardDeathYOffset, .5f, .5f));
+    }
+
+    TurnManager.Instance.EndGame(false);
+}
+
+public IEnumerator ResetTransformRoutine(float delay)
+{
+    if (delay > 0f)
+    {
+        yield return new WaitForSeconds(delay);
+    }
+
+    if (dead) yield break;
+
+    float time = 0f;
+    float duration = 0.25f;
+    Vector3 currentPos = transform.position;
+    Quaternion currentRot = transform.rotation;
+
+    while (time < duration)
+    {
+        if (dead) yield break;
+
+        float t = time / duration;
+        transform.position = Vector3.Lerp(currentPos, startPosition, t);
+        transform.rotation = Quaternion.Lerp(currentRot, startRotation, t);
+        time += Time.deltaTime;
+        yield return null;
+    }
+
+    transform.position = startPosition;
+    transform.rotation = startRotation;
+    resetTransformCoroutine = null;
+}
     public void CombineAttacks(AttackSO attack1, AttackSO attack2)
     {
         currentAttack.Combine(attack1, attack2);
@@ -60,7 +171,7 @@ public class Hero : Character
     }
     protected override bool TryPreventLethalDamage()
     {
-        if (EndlessRankData.IsActive(BadgeId.Survive) && !surviveBadgeTriggeredLastTime)
+        if (EndlessRankData.IsActive(BadgeId.Survival) && !surviveBadgeTriggeredLastTime)
         {
             if (UnityEngine.Random.value <= 0.15f)
             {
@@ -84,15 +195,6 @@ public class Hero : Character
         return 0;
     }
     
-    protected override void Die()
-    {
-        dead = true;
-        
-        if (lerpCoroutine != null) StopCoroutine(lerpCoroutine);
-        lerpCoroutine = StartCoroutine(LerpYPosition(transform.position.y, transform.position.y - 1f, .5f, .5f)); 
-        
-        TurnManager.Instance.EndGame(false);
-    }
 
     public IEnumerator LerpYPosition(float fromY, float toY, float duration, float delay)
     {
@@ -110,27 +212,5 @@ public class Hero : Character
         }
 
         transform.position = endPos;
-    }
-
-    public IEnumerator ResetTransformRoutine(float delay)
-    {
-        yield return new WaitForSeconds(delay);
-        
-        float time = 0f;
-        float duration = 0.25f;
-        Vector3 currentPos = transform.position;
-        Quaternion currentRot = transform.rotation;
-
-        while (time < duration)
-        {
-            float t = time / duration;
-            transform.position = Vector3.Lerp(currentPos, new Vector3(startPosition.x, transform.position.y, startPosition.z), t);
-            transform.rotation = Quaternion.Lerp(currentRot, startRotation, t);
-            time += Time.deltaTime;
-            yield return null;
-        }
-        
-        transform.position = new Vector3(startPosition.x, transform.position.y, startPosition.z);
-        transform.rotation = startRotation;
     }
 }
