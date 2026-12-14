@@ -518,7 +518,6 @@ private void ConsumeBideTurn()
         bideBuff = true;
     }
 }
-
 private void ResetBideState()
 {
     bideAttribute = 0;
@@ -554,6 +553,7 @@ private void ResetBideState()
         enemiesKilledInCurrentWave = 0;
         pendingReplacementsCount = 0;
         isWaveTransitioning = false;
+        remainingArcherPostUltimateTargets = 0;
         if (loseScreen != null) loseScreen.SetActive(false);
         if (potionOptions != null) potionOptions.SetActive(false);
 
@@ -874,7 +874,7 @@ private void ResetBideState()
                     EventBus.Publish(blurbEvent);
                     usedMove1.text = $"{enemy.characterName} is burning for {enemy.burning} turns!";
                     enemy.burning--;
-                    if (enemy.burning <= 0) enemy.burnIcon.SetActive(true);
+                    if (enemy.burning <= 0 && enemy.burnIcon != null) enemy.burnIcon.SetActive(false);
                     yield return new WaitForSeconds(1f);
                 }
             }
@@ -1199,11 +1199,9 @@ private void ResetBideState()
 
         hero.RequestResetTransform(0f);
 
-        if (bideAttribute <= 0)
-        {
-            hero.bideBuff = false;
-            bideBuff = false;
-        }
+        bool keepBideShield = bideAttribute > 0;
+        hero.bideBuff = keepBideShield;
+        bideBuff = keepBideShield;
         hero.UpdateEffects();
 
         if (hero.burning > 0)
@@ -1328,6 +1326,9 @@ private void ResetBideState()
 
         currentlyDisplayedAttacks.Clear();
 
+        int maxBideLevel = EndlessRankData.IsActive(BadgeId.Bide) ? 3 : 2;
+        int bideStacks = hero != null ? hero.bideUses : 0;
+
         for (int i = 0; i < enemyAttacksByIndex.Count; i++)
         {
             var attack = enemyAttacksByIndex[i];
@@ -1340,11 +1341,9 @@ private void ResetBideState()
 
                 currentlyDisplayedAttacks.Add(attack);
 
-                if (bideUpgradePending)
-                {
-                    attack.upgradeLevel += 1;
-                    if (attack.upgradeLevel > 3) attack.upgradeLevel = 3;
-                }
+                attack.upgradeLevel = bideAttribute > 0
+                    ? Mathf.Clamp(bideStacks, 0, maxBideLevel)
+                    : 0;
             }
         }
 
@@ -1403,9 +1402,11 @@ private void ResetBideState()
                 Transform arrow2 = child.Find("Item Bide Level 2");
                 Transform arrow3 = child.Find("Item Bide Level 3");
 
+                bool hasBideBadge = EndlessRankData.IsActive(BadgeId.Bide);
+
                 if (arrow1 != null) arrow1.gameObject.SetActive(attack.upgradeLevel >= 1);
                 if (arrow2 != null) arrow2.gameObject.SetActive(attack.upgradeLevel >= 2);
-                if (arrow3 != null) arrow3.gameObject.SetActive(attack.upgradeLevel >= 3);
+                if (arrow3 != null) arrow3.gameObject.SetActive(hasBideBadge && attack.upgradeLevel >= 3);
 
                 EventTrigger trigger = child.gameObject.GetComponent<EventTrigger>();
                 if (trigger == null) trigger = child.gameObject.AddComponent<EventTrigger>();
@@ -2116,14 +2117,8 @@ private void ResetBideState()
             usedMoveGO.SetActive(true);
         }
 
-        foreach (var attack in attacksReset)
-        {
-            if (attack != null) attack.upgradeLevel = 0;
-        }
-
         hero.RequestResetTransform(0.25f);
         ConsumeBideTurn();
-        heroAniPlayed = false;
         heroAniPlayed = false;
 
         if (isBattleActive) StartCoroutine(StartTurn());
@@ -2616,6 +2611,19 @@ public void ReviveBoss()
         if (usedMove1 != null) usedMove1.text = ultMsg;
 
         hero.DoAttackAnimation();
+        if (EndlessRankData.IsActive(BadgeId.Cleric))
+        {
+            int healAmount = Mathf.RoundToInt(hero.maxHealth * 0.20f);
+            if (healAmount > 0 && hero.currentHealth < hero.maxHealth)
+            {
+                hero.Init(popupPrefabgreen);
+                int actualHeal = Mathf.Min(healAmount, hero.maxHealth - hero.currentHealth);
+                hero.HealDamage(actualHeal);
+                if (hero.currentHealth > hero.maxHealth) hero.currentHealth = hero.maxHealth;
+                ApplyEffectWithDelay(heal, hero.transform, 0f, 2.0f);
+                EventBus.Publish(statusUpdateEvent);
+            }
+        }
         yield return new WaitForSeconds(0.25f);
 
         List<Enemy> activeTargets = enemies.Where(e => e != null && !e.dead && e.currentHealth > 0).ToList();
@@ -2637,6 +2645,12 @@ public void ReviveBoss()
 
         yield return new WaitForSeconds(0.3f);
 
+        if (EndlessRankData.IsActive(BadgeId.Archer))
+        {
+            pendingArcherPostUltimate = true;
+            remainingArcherPostUltimateTargets = 4;
+        }
+
         foreach (var target in activeTargets)
         {
             if (target == null) continue;
@@ -2653,21 +2667,11 @@ public void ReviveBoss()
 
         yield return new WaitForSeconds(1.0f);
 
-        foreach (var attack in attacksReset)
-        {
-            if (attack != null) attack.upgradeLevel = 0;
-        }
         hero.RequestResetTransform(0.25f);
         ConsumeBideTurn();
         heroAniPlayed = false;
 
         isExecutingUltimate = false;
-
-        if (EndlessRankData.IsActive(BadgeId.Archer))
-        {
-            pendingArcherPostUltimate = true;
-            remainingArcherPostUltimateTargets = 4;
-        }
 
         if (isBattleActive) StartCoroutine(StartTurn());
     }
@@ -2748,16 +2752,7 @@ public void ReviveBoss()
         }
 
         isPlayerCommandPhase = false;
-
-        if (bideAttribute > 0)
-            {
-                hero.bideBuff = true;
-                bideBuff = true;
-            }
-            else
-            {
-                ResetBideState();
-            }
+        ConsumeBideTurn();
 
         UpdateSoulMeterUI(isPlayerTurn: false);
         if (attackOptionsParent != null) attackOptionsParent.SetActive(false);

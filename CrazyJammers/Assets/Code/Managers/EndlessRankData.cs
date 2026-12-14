@@ -94,6 +94,29 @@ public static class EndlessRankData
         if (rank >= Ranks.Length) return Ranks[Ranks.Length - 1].requiredRunScore;
         return Ranks[rank].requiredRunScore;
     }
+    public static bool TryGetRankInfo(BadgeId badgeId, out RankThreshold info)
+{
+    if (Ranks != null)
+    {
+        for (int i = 0; i < Ranks.Length; i++)
+        {
+            if (Ranks[i].unlockedBadge == badgeId)
+            {
+                info = Ranks[i];
+                return true;
+            }
+        }
+    }
+
+    info = default;
+    return false;
+}
+
+public static int GetRankForBadge(BadgeId badgeId)
+{
+    return TryGetRankInfo(badgeId, out RankThreshold info) ? info.rank : int.MaxValue;
+}
+
 
     /// <summary>
     /// Evaluates a single finished match/run's score (non-accumulating across runs)
@@ -143,12 +166,11 @@ public static class EndlessRankData
         return false;
     }
 
-    public static bool IsBadgeUnlocked(BadgeId badge)
-    {
-        int requiredRank = (int)badge;
-        if (CurrentRank >= requiredRank) return true;
-        return PlayerPrefs.GetInt(GetUnlockedKey(badge), 0) == 1;
-    }
+    public static bool IsBadgeUnlocked(BadgeId badgeId)
+{
+    int requiredRank = GetRankForBadge(badgeId);
+    return requiredRank != int.MaxValue && CurrentRank >= requiredRank;
+}
 
     public static void SetBadgeUnlocked(BadgeId badge, bool unlocked)
     {

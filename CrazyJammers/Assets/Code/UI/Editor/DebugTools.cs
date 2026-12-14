@@ -39,6 +39,68 @@ public static class DebugTools
         Debug.Log("[DebugTools] Shop Mode UNLOCKED and popup flag reset.");
     }
 
+    [MenuItem("Debug Tools/Badges/Unlock All Badges")]
+    public static void UnlockAllBadges()
+    {
+        int maxScore = GetMaxRankRequiredScore();
+
+        if (PlayerPrefs.GetInt("EndlessHighScore", 0) < maxScore)
+        {
+            PlayerPrefs.SetInt("EndlessHighScore", maxScore);
+        }
+
+        EndlessRankData.EvaluateRunScore(maxScore, out int prevRank, out int newRank, out _);
+        PlayerPrefs.Save();
+
+        RefreshShopBadgesUIIfPlaying();
+        Debug.Log($"[DebugTools] All Badges UNLOCKED (Rank {prevRank} -> {newRank}, Score={maxScore}).");
+    }
+
+    [MenuItem("Debug Tools/Badges/Unlock & Enable All Badges")]
+    public static void UnlockAndEnableAllBadges()
+    {
+        UnlockAllBadges();
+
+        if (EndlessRankData.Ranks != null)
+        {
+            foreach (var rankInfo in EndlessRankData.Ranks)
+            {
+                if (rankInfo.unlockedBadge != 0)
+                {
+                    EndlessRankData.SetBadgeEnabled(rankInfo.unlockedBadge, true);
+                }
+            }
+        }
+
+        PlayerPrefs.Save();
+        RefreshShopBadgesUIIfPlaying();
+        Debug.Log("[DebugTools] All Badges UNLOCKED and ENABLED.");
+    }
+
+    [MenuItem("Debug Tools/Badges/Lock All Badges (Reset Rank)")]
+    public static void LockAllBadges()
+    {
+        if (EndlessRankData.Ranks != null)
+        {
+            foreach (var rankInfo in EndlessRankData.Ranks)
+            {
+                if (rankInfo.unlockedBadge != 0)
+                {
+                    EndlessRankData.SetBadgeEnabled(rankInfo.unlockedBadge, false);
+                }
+            }
+        }
+
+        PlayerPrefs.DeleteKey("EndlessCurrentRank");
+        PlayerPrefs.DeleteKey("EndlessBestRunScore");
+        PlayerPrefs.DeleteKey("GlobalLeaderboardUnlocked");
+        PlayerPrefs.DeleteKey("EndlessHighScore");
+        PlayerPrefs.Save();
+
+        RefreshShopBadgesUIIfPlaying();
+        Debug.Log($"[DebugTools] All Badges LOCKED (CurrentRank={EndlessRankData.CurrentRank}).");
+    }
+
     [MenuItem("Debug Tools/Wipe ALL Save Data (Hard Reset)")]
     public static void WipeAllPlayerPrefs()
     {
@@ -58,7 +120,41 @@ public static class DebugTools
         }
 #endif
 
+        RefreshShopBadgesUIIfPlaying();
         Debug.Log($"[DebugTools] Hard Reset Complete -> IsEndlessUnlocked={EndlessShopData.IsEndlessUnlocked} | HasShownEndlessNotif={EndlessShopData.HasShownEndlessUnlockNotif} | IsShopUnlocked={EndlessShopData.IsShopUnlocked}");
+    }
+
+    private static int GetMaxRankRequiredScore()
+    {
+        int maxScore = 80000;
+        if (EndlessRankData.Ranks != null && EndlessRankData.Ranks.Length > 0)
+        {
+            foreach (var rankInfo in EndlessRankData.Ranks)
+            {
+                if (rankInfo.requiredRunScore > maxScore)
+                {
+                    maxScore = rankInfo.requiredRunScore;
+                }
+            }
+        }
+        return maxScore;
+    }
+
+    private static void RefreshShopBadgesUIIfPlaying()
+    {
+        if (!Application.isPlaying) return;
+
+#if UNITY_2023_1_OR_NEWER
+        ShopBadgesController controller = Object.FindFirstObjectByType<ShopBadgesController>();
+#else
+        ShopBadgesController controller = Object.FindObjectOfType<ShopBadgesController>();
+#endif
+
+        if (controller != null)
+        {
+            controller.RefreshPrePostMenuGroups();
+            controller.RefreshAllBadgeSlots();
+        }
     }
 }
 #endif

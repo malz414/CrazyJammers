@@ -25,6 +25,7 @@
         [Header("Badge Hover Description UI")]
         [SerializeField] private TextMeshProUGUI badgeNameText;
         [SerializeField] private TextMeshProUGUI badgeDescriptionText;
+        [SerializeField] private bool syncSlotOrderFromRanks = true;
 
         [Header("Active Badge Rows in Inspector")]
         [SerializeField] private BadgeSlotBinding[] badgeSlots = new BadgeSlotBinding[]
@@ -51,7 +52,7 @@
 
         private bool IsBadgeEffectivelyUnlocked(BadgeId badgeId)
         {
-            if (badgeId == BadgeId.Survival && EndlessRankData.HasAnyUnlockedBadge())
+            if (EndlessRankData.GetRankForBadge(badgeId) == 1 && EndlessRankData.HasAnyUnlockedBadge())
             {
                 return true;
             }
@@ -81,28 +82,46 @@
         }
 
         private void InitializeBadgeSlots()
+{
+    for (int i = 0; i < badgeSlots.Length; i++)
+    {
+        var slot = badgeSlots[i];
+        if (slot == null || slot.rowRoot == null) continue;
+
+        if (syncSlotOrderFromRanks && EndlessRankData.Ranks != null && (i + 1) < EndlessRankData.Ranks.Length)
         {
-            foreach (var slot in badgeSlots)
+            RankThreshold rankInfo = EndlessRankData.Ranks[i + 1];
+            slot.badgeId = rankInfo.unlockedBadge;
+
+            Transform labelTf = slot.rowRoot.transform.Find("BadgeNameLabel");
+            if (labelTf == null && slot.rowRoot.transform.childCount > 0)
             {
-                if (slot == null || slot.rowRoot == null) continue;
-
-                EventTrigger trigger = slot.rowRoot.GetComponent<EventTrigger>();
-                if (trigger == null) trigger = slot.rowRoot.AddComponent<EventTrigger>();
-                trigger.triggers.Clear();
-
-                BadgeId capturedId = slot.badgeId;
-
-                EventTrigger.Entry enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-                enterEntry.callback.AddListener((_) => ShowBadgeDescription(capturedId));
-                trigger.triggers.Add(enterEntry);
-
-                EventTrigger.Entry exitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-                exitEntry.callback.AddListener((_) => ClearBadgeDescription());
-                trigger.triggers.Add(exitEntry);
+                labelTf = slot.rowRoot.transform.GetChild(0).Find("BadgeNameLabel");
             }
-
-            RefreshAllBadgeSlots();
+            if (labelTf != null)
+            {
+                TextMeshProUGUI labelText = labelTf.GetComponent<TextMeshProUGUI>();
+                if (labelText != null) labelText.text = rankInfo.badgeName;
+            }
         }
+
+        EventTrigger trigger = slot.rowRoot.GetComponent<EventTrigger>();
+        if (trigger == null) trigger = slot.rowRoot.AddComponent<EventTrigger>();
+        trigger.triggers.Clear();
+
+        BadgeId capturedId = slot.badgeId;
+
+        EventTrigger.Entry enterEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+        enterEntry.callback.AddListener((_) => ShowBadgeDescription(capturedId));
+        trigger.triggers.Add(enterEntry);
+
+        EventTrigger.Entry exitEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        exitEntry.callback.AddListener((_) => ClearBadgeDescription());
+        trigger.triggers.Add(exitEntry);
+    }
+
+    RefreshAllBadgeSlots();
+}
 
         public void RefreshAllBadgeSlots()
         {
@@ -169,25 +188,26 @@
         }
 
         public void ShowBadgeDescription(BadgeId badgeId)
-        {
-            bool unlocked = IsBadgeEffectivelyUnlocked(badgeId);
-            int rankIndex = (int)badgeId;
+{
+    if (!EndlessRankData.TryGetRankInfo(badgeId, out RankThreshold info))
+    {
+        ClearBadgeDescription();
+        return;
+    }
 
-            if (!unlocked)
-            {
-                if (badgeNameText != null) badgeNameText.text = "??????";
-                if (badgeDescriptionText != null)
-                    badgeDescriptionText.text = $"Not Yet Unlocked (Reach Rank {rankIndex} - {EndlessRankData.GetScoreRequiredForRank(rankIndex)} Score)";
-                return;
-            }
+    bool unlocked = IsBadgeEffectivelyUnlocked(badgeId);
 
-            if (rankIndex >= 0 && rankIndex < EndlessRankData.Ranks.Length)
-            {
-                RankThreshold info = EndlessRankData.Ranks[rankIndex];
-                if (badgeNameText != null) badgeNameText.text = info.badgeName;
-                if (badgeDescriptionText != null) badgeDescriptionText.text = info.description;
-            }
-        }
+    if (!unlocked)
+    {
+        if (badgeNameText != null) badgeNameText.text = "??????";
+        if (badgeDescriptionText != null)
+            badgeDescriptionText.text = $"Not Yet Unlocked (Reach Rank {info.rank} - {info.requiredRunScore} Score)";
+        return;
+    }
+
+    if (badgeNameText != null) badgeNameText.text = info.badgeName;
+    if (badgeDescriptionText != null) badgeDescriptionText.text = info.description;
+}
 
         public void ClearBadgeDescription()
         {
