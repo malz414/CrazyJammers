@@ -47,5 +47,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Levels/ShopScene.unity
     guid: 7387dd4dd6d8926458621aa8cfd5bb0d
+  - enabled: 1
+    path: Assets/Levels/RitualScene.unity
+    guid: 479374080e772ff479d970f7770a33fd
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

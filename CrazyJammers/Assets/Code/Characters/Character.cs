@@ -225,7 +225,7 @@ public virtual void DoHitAnimation()
             return;
         }
 
-        paralysisEffect = new ParalysisEffect(duration, enhanced);
+        paralysisEffect = new ParalysisEffect(duration, enhanced, this is Enemy);
         if (paraIcon != null) paraIcon.SetActive(true);
     }
     protected virtual bool TryPreventLethalDamage()

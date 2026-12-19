@@ -21,6 +21,9 @@ public class Hero : Character
 [SerializeField] private float standardDeathYOffset = -1f;
 [SerializeField] private float endlessDeathYOffset = 0f;
 [SerializeField] private Vector3 endlessDeathPositionOffset = Vector3.zero;
+[HideInInspector] public float activeCoverageShield = 0f;
+[HideInInspector] public int activeCoverageEvades = 0;
+private bool enduredLastLethalHit = false;
 
 private Coroutine resetTransformCoroutine;
 private bool anchorInitialized = false;
@@ -41,6 +44,9 @@ public void SetAnchorTransform(Vector3 position, Quaternion rotation)
     startRotation = rotation;
     originalY = position.y;
     anchorInitialized = true;
+    activeCoverageShield = 0f;
+    activeCoverageEvades = 0;
+    enduredLastLethalHit = false;
 }
 
 public override void DoAttackAnimation()
@@ -56,6 +62,15 @@ public override void DoHitAnimation()
     {
         RequestResetTransform(hitResetDelay);
     }
+}
+public override void TakeDamage(int damage)
+{
+    if (activeCoverageShield > 0f && damage > 0)
+    {
+        damage = Mathf.RoundToInt(damage * Mathf.Clamp01(1f - activeCoverageShield));
+    }
+
+    base.TakeDamage(damage);
 }
 
 public void RequestResetTransform(float delay)
@@ -170,21 +185,30 @@ public IEnumerator ResetTransformRoutine(float delay)
         return false;
     }
     protected override bool TryPreventLethalDamage()
+{
+    if (enduredLastLethalHit)
     {
-        if (EndlessRankData.IsActive(BadgeId.Survival) && !surviveBadgeTriggeredLastTime)
-        {
-            if (UnityEngine.Random.value <= 0.15f)
-            {
-                currentHealth = 1;
-                surviveBadgeTriggeredLastTime = true;
-                Debug.Log("[Survival Badge] Boss survived fatal damage with 1 HP!");
-                return true;
-            }
-        }
-
-        surviveBadgeTriggeredLastTime = false;
+        enduredLastLethalHit = false;
         return false;
     }
+
+    bool isEndless = TurnManager.Instance != null &&
+                     TurnManager.Instance.currentGameMode == TurnManager.GameMode.Endless;
+
+    float ritualChance = RitualData.GetEnduranceSurviveChance(isEndless);
+    float badgeChance = EndlessRankData.IsActive(BadgeId.Survival) ? 0.15f : 0f;
+    float surviveChance = Mathf.Max(ritualChance, badgeChance);
+
+    if (surviveChance > 0f && UnityEngine.Random.value <= surviveChance)
+    {
+        currentHealth = 1;
+        enduredLastLethalHit = true;
+        Debug.Log($"[Endurance/Survival] Boss endured a lethal hit with 1 HP! (Chance: {surviveChance * 100f}%)");
+        return true;
+    }
+
+    return false;
+}
 
     public int GetDamage()
     {

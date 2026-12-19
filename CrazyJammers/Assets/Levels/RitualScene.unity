@@ -955,11 +955,71 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 1580563866274241217, guid: e2d2a79b6c9435945942bf5588fb2d4b, type: 3}
+    - {fileID: 8803259334462436608, guid: e2d2a79b6c9435945942bf5588fb2d4b, type: 3}
+    - {fileID: 8616846809392341669, guid: e2d2a79b6c9435945942bf5588fb2d4b, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3642383189392689833, guid: e2d2a79b6c9435945942bf5588fb2d4b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 384034284}
   m_SourcePrefab: {fileID: 100100000, guid: e2d2a79b6c9435945942bf5588fb2d4b, type: 3}
+--- !u!1 &384034283 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3642383189392689833, guid: e2d2a79b6c9435945942bf5588fb2d4b, type: 3}
+  m_PrefabInstance: {fileID: 384034282}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &384034284
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 384034283}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d87c8542426b704a9f8004276a7748a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ritualRows: []
+  summonsButtonGroup: {fileID: 0}
+  lockedPanelGroup: {fileID: 0}
+  bulletSlots:
+  - groupRoot: {fileID: 0}
+    unlockedObject: {fileID: 0}
+    lockedObject: {fileID: 0}
+    unlockedText: {fileID: 0}
+    lockedText: {fileID: 0}
+  - groupRoot: {fileID: 0}
+    unlockedObject: {fileID: 0}
+    lockedObject: {fileID: 0}
+    unlockedText: {fileID: 0}
+    lockedText: {fileID: 0}
+  - groupRoot: {fileID: 0}
+    unlockedObject: {fileID: 0}
+    lockedObject: {fileID: 0}
+    unlockedText: {fileID: 0}
+    lockedText: {fileID: 0}
+  upgradeButton: {fileID: 0}
+  upgradeButtonText: {fileID: 0}
+  offeringSlots:
+  - itemRoot: {fileID: 0}
+    itemNameText: {fileID: 0}
+    itemAmountText: {fileID: 0}
+  - itemRoot: {fileID: 0}
+    itemNameText: {fileID: 0}
+    itemAmountText: {fileID: 0}
+  - itemRoot: {fileID: 0}
+    itemNameText: {fileID: 0}
+    itemAmountText: {fileID: 0}
+  - itemRoot: {fileID: 0}
+    itemNameText: {fileID: 0}
+    itemAmountText: {fileID: 0}
+  nextMatchButton: {fileID: 0}
+  titleScreenButton: {fileID: 0}
+  sequenceTransition: {fileID: 11400000, guid: 5d42ad7319df4a8439d74d82f30a60cc, type: 2}
 --- !u!1 &437982102
 GameObject:
   m_ObjectHideFlags: 0
@@ -1534,6 +1594,74 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: aebc5eccd177b664194584ab82de07c4, type: 3}
+--- !u!1 &1082965667
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1082965670}
+  - component: {fileID: 1082965669}
+  - component: {fileID: 1082965668}
+  m_Layer: 0
+  m_Name: EventSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1082965668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1082965667}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f231c4fb786f3946a6b90b886c48677, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_SendPointerHoverToParent: 1
+  m_HorizontalAxis: Horizontal
+  m_VerticalAxis: Vertical
+  m_SubmitButton: Submit
+  m_CancelButton: Cancel
+  m_InputActionsPerSecond: 10
+  m_RepeatDelay: 0.5
+  m_ForceModuleActive: 0
+--- !u!114 &1082965669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1082965667}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76c392e42b5098c458856cdf6ecaaaa1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_FirstSelected: {fileID: 0}
+  m_sendNavigationEvents: 1
+  m_DragThreshold: 10
+--- !u!4 &1082965670
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1082965667}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 960, y: 540, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!43 &1407665086
 Mesh:
   m_ObjectHideFlags: 0
@@ -2723,3 +2851,4 @@ SceneRoots:
   - {fileID: 785791051}
   - {fileID: 952346252}
   - {fileID: 298888766}
+  - {fileID: 1082965670}

@@ -139,6 +139,7 @@ public class MainMenuManager : MonoBehaviour
         PlayerPrefs.DeleteKey("SavedLevel");
         PlayerPrefs.Save();
         TransitionManager.Instance().Transition("GameScene(LVL1)", sequenceTransition, 0f);
+        RitualData.ResetAllRituals();
     }
 
     public void HideCreditsReal()

@@ -300,6 +300,11 @@ public class TurnManager : MonoBehaviour
     private bool isBattleActive = false;
     private bool isEndingGame = false;
     private bool isPlayerCommandPhase = false;
+    private bool bossWasParalyzed = false;
+    private bool usedBlessedAmuletThisTurn = false;
+    private int blessingsCooldownTurns = 0;
+    private int heroAfflictedTurns = 0;
+private int bossParalysisImmunityTurns = 0;
 
     private void Awake()
     {
@@ -538,6 +543,11 @@ private void ResetBideState()
 }
     public void StartBattle()
     {
+        bossWasParalyzed = false;
+        bossParalysisImmunityTurns = 0;
+        usedBlessedAmuletThisTurn = false;
+        blessingsCooldownTurns = 0;
+        heroAfflictedTurns = 0;
         isEndingGame = false;
         isPlayerCommandPhase = false;
         currentTurn = 0;
@@ -686,7 +696,7 @@ private void ResetBideState()
 
             if (UnityEngine.Random.value <= 0.30f)
             {
-                newEnemy.ApplyParalysis(5, true);
+                newEnemy.ApplyParalysis(3, true);
                 Debug.Log($"[Archer Badge] {newEnemy.characterName} spawned paralyzed after Ultimate!");
             }
         }
@@ -835,6 +845,8 @@ private void ResetBideState()
         }
 
         currentTurn++;
+        usedBlessedAmuletThisTurn = false;
+        if (blessingsCooldownTurns > 0) blessingsCooldownTurns--;
         if (!isBattleActive) yield break;
 
         drop1Opened = false;
@@ -923,6 +935,11 @@ private void ResetBideState()
         }
 
         if (!isBattleActive) yield break;
+        if (bossWasParalyzed && hero.GetParalysisTurnsRemaining() <= 0)
+        {
+            bossWasParalyzed = false;
+            bossParalysisImmunityTurns = 1;
+        }
 
         for (int i = 0; i < enemies.Count; i++)
         {
@@ -1054,6 +1071,28 @@ private void ResetBideState()
                     }
                     continue;
                 }
+                bool isEndlessMode = currentGameMode == GameMode.Endless;
+
+                // Coverage Lv 4: Evade 1 random enemy move after using an item
+                if (hero.activeCoverageEvades > 0)
+                {
+                    hero.activeCoverageEvades--;
+                    blurbEvent.Set($"Coverage: Boss evaded {enemy.characterName}'s {enemyAttack.attackName}!");
+                    EventBus.Publish(blurbEvent);
+                    usedMove1.text = $"Boss evaded {enemyAttack.attackName}!";
+                    yield return new WaitForSeconds(1.2f);
+                    continue;
+                }
+
+                // Blessings Lv 4: 5% chance to protect from 1 random enemy move
+                if (RitualData.HasBlessingMoveProtection(isEndlessMode) && UnityEngine.Random.value <= 0.05f)
+                {
+                    blurbEvent.Set($"Blessings protected Boss from {enemyAttack.attackName}!");
+                    EventBus.Publish(blurbEvent);
+                    usedMove1.text = $"Blessings blocked {enemyAttack.attackName}!";
+                    yield return new WaitForSeconds(1.2f);
+                    continue;
+                }
 
                 if (enemyAttack.attributes.Contains("Ice"))
                 {
@@ -1115,9 +1154,10 @@ private void ResetBideState()
                 {
                     bool canParalyzeFromTriple = !(currentGameMode == GameMode.Endless && currentTurn == 1);
 
-                    if (canParalyzeFromTriple && UnityEngine.Random.value <= .1f && hero.GetParalysisTurnsRemaining() <= 0 && hero.burning <= 0)
+                    if (CanInflictParalysisOnBoss() && UnityEngine.Random.value <= .1f)
                     {
-                        hero.ApplyParalysis(5, true);
+                        hero.ApplyParalysis(3, true);
+                        bossWasParalyzed = true;
                         blurbEvent.Set($"Boss has been paralyzed by {enemyAttack.attackName}!");
                         EventBus.Publish(blurbEvent);
                         usedMove1.text = $"Boss has been paralyzed by {enemyAttack.attackName}!";
@@ -1148,7 +1188,7 @@ private void ResetBideState()
 
                     if (canInflictStatus && UnityEngine.Random.value <= 1f && hero.GetParalysisTurnsRemaining() <= 0 && hero.burning <= 0)
                     {
-                        hero.ApplyBurn(10, 3);
+                        hero.ApplyBurn(10, 4);
                         blurbEvent.Set($"Boss has been burned by {enemyAttack.attackName}!");
                         EventBus.Publish(blurbEvent);
                         usedMove1.text = $"Boss has been burned by {enemyAttack.attackName}!";
@@ -1169,9 +1209,10 @@ private void ResetBideState()
                 {
                     bool canParalyzeHero = !(currentGameMode == GameMode.Endless && currentTurn == 1);
 
-                    if (canParalyzeHero && UnityEngine.Random.value <= 1f && hero.GetParalysisTurnsRemaining() <= 0 && hero.burning <= 0)
+                    if (CanInflictParalysisOnBoss() && UnityEngine.Random.value <= 1f)
                     {
-                        hero.ApplyParalysis(5, false);
+                        hero.ApplyParalysis(3, false);
+                        bossWasParalyzed = true;
                         blurbEvent.Set($"Boss has been paralyzed by {enemyAttack.attackName}!");
                         EventBus.Publish(blurbEvent);
                         usedMove1.text = $"Boss has been paralyzed by {enemyAttack.attackName}!";
@@ -1196,13 +1237,74 @@ private void ResetBideState()
 
         yield return new WaitForSeconds(.5f);
         if (!isBattleActive) yield break;
+        
 
         hero.RequestResetTransform(0f);
 
         bool keepBideShield = bideAttribute > 0;
         hero.bideBuff = keepBideShield;
         bideBuff = keepBideShield;
+        if (bossParalysisImmunityTurns > 0)
+        {
+            bossParalysisImmunityTurns--;
+        }
+        // Clear Coverage shield/evade after the enemy phase ends
+hero.activeCoverageShield = 0f;
+hero.activeCoverageEvades = 0;
+
+// Track consecutive turns Boss has been afflicted for Blessings bonus odds
+bool heroHasAilment = hero.burning > 0 || hero.GetParalysisTurnsRemaining() > 0;
+heroAfflictedTurns = heroHasAilment ? (heroAfflictedTurns + 1) : 0;
+
+// Roll Blessings Ritual (once per 3 turns)
+if (blessingsCooldownTurns <= 0 && hero.currentHealth > 0)
+{
+    bool isEndless = currentGameMode == GameMode.Endless;
+    bool isLowHp = ((float)hero.currentHealth / Mathf.Max(1, hero.maxHealth)) < 0.10f;
+    bool afflicted3Plus = heroAfflictedTurns >= 3;
+
+    float blessingChance = RitualData.GetBlessingTriggerChance(isEndless, isLowHp, afflicted3Plus);
+    bool needsHeal = hero.currentHealth < hero.maxHealth;
+
+    if (blessingChance > 0f && (heroHasAilment || needsHeal) && UnityEngine.Random.value <= blessingChance)
+    {
+        blessingsCooldownTurns = 3;
+
+        if (heroHasAilment)
+        {
+            hero.RemoveBurns();
+            hero.RemoveParalysis();
+            hero.RemoveHeroBurns();
+            hero.RemoveHeroParalysis();
+            heroAfflictedTurns = 0;
+            ApplyEffectWithDelay(panaceaVFX, hero.transform, 0f, 2.0f);
+            blurbEvent.Set("Blessings cured Boss's status effects!");
+            EventBus.Publish(blurbEvent);
+            usedMove1.text = "Blessings: Status Cured!";
+        }
+        else
+        {
+            int healAmt = Mathf.RoundToInt(hero.maxHealth * 0.20f);
+            hero.Init(popupPrefabgreen);
+            hero.HealDamage(Mathf.Min(healAmt, hero.maxHealth - hero.currentHealth));
+            if (hero.currentHealth > hero.maxHealth) hero.currentHealth = hero.maxHealth;
+            ApplyEffectWithDelay(heal, hero.transform, 0f, 2.0f);
+            blurbEvent.Set("Blessings restored Boss's health!");
+            EventBus.Publish(blurbEvent);
+            usedMove1.text = "Blessings: Health Restored!";
+        }
+
+        EventBus.Publish(statusUpdateEvent);
+        yield return new WaitForSeconds(1.0f);
+    }
+}
+
         hero.UpdateEffects();
+        if (bossWasParalyzed && hero.GetParalysisTurnsRemaining() <= 0)
+        {
+            bossWasParalyzed = false;
+            bossParalysisImmunityTurns = 1;
+        }
 
         if (hero.burning > 0)
         {
@@ -1620,6 +1722,19 @@ private void ResetBideState()
             usedMove1.text = "No Panacea";
         }
     }
+    private bool TryPreventAilmentOnBoss(string ailmentType)
+    {
+        bool isEndless = currentGameMode == GameMode.Endless;
+        float preventChance = RitualData.GetAilmentPreventionChance(ailmentType, isEndless);
+        if (preventChance > 0f && UnityEngine.Random.value <= preventChance)
+        {
+            blurbEvent.Set($"Ailment Prevention blocked {ailmentType}!");
+            EventBus.Publish(blurbEvent);
+            usedMove1.text = $"Boss resisted {ailmentType}!";
+            return true;
+        }
+        return false;
+    }
 
     public void SelectEnemyToAttack(Enemy enemy)
     {
@@ -1860,7 +1975,7 @@ private void ResetBideState()
 
                 if (UnityEngine.Random.value <= .1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
                 {
-                    targetEnemy.ApplyParalysis(5, false);
+                    targetEnemy.ApplyParalysis(3, false);
                     if (!paralyzedNames.Contains(targetEnemy.characterName))
                     {
                         paralyzedNames.Add(targetEnemy.characterName);
@@ -1887,7 +2002,7 @@ private void ResetBideState()
 
                     if (UnityEngine.Random.value <= 1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
                     {
-                        targetEnemy.ApplyBurn(1000, 3);
+                        targetEnemy.ApplyBurn(1000, 4);
                         blurbEvent.Set($"{targetEnemy.characterName} was burned!");
                         EventBus.Publish(blurbEvent);
                         usedMove1.text = $"{targetEnemy.characterName} was burned!";
@@ -1919,7 +2034,7 @@ private void ResetBideState()
 
                     if (UnityEngine.Random.value <= 1f && targetEnemy.GetParalysisTurnsRemaining() <= 0 && targetEnemy.burning <= 0)
                     {
-                        targetEnemy.ApplyParalysis(5, true);
+                        targetEnemy.ApplyParalysis(3, true);
                         if (!paralyzedNames.Contains(targetEnemy.characterName))
                         {
                             paralyzedNames.Add(targetEnemy.characterName);
@@ -2440,6 +2555,7 @@ public void ReviveBoss()
                 }
 
                 EndlessShopData.GrantMatchRewards(currentMatchNumber);
+                RitualData.OnMatchWon(currentMatchNumber);
 
                 if (winScreen != null)
                 {
@@ -2511,6 +2627,13 @@ public void ReviveBoss()
         PlayerPrefs.Save();
         thankScreen.SetActive(true);
     }
+    public void GoToRitualsScene()
+{
+    if (TransitionManager.Instance() != null && sequenceTransition != null)
+        TransitionManager.Instance().Transition("RitualScene", sequenceTransition, 0f);
+    else
+        SceneManager.LoadScene("RitualScene");
+}
 
     public void showWin()
     {
@@ -2721,9 +2844,11 @@ public void ReviveBoss()
     {
         ApplyEffectWithDelay(bideVFX, hero.transform, 0f, 2.0f, true, 0f, null, false);
         usedMoveGO.SetActive(true);
+        usedBlessedAmuletThisTurn = true;
         usedMove1.text = "Blessed Amulet Activated!";
         blurbEvent.Set("Blessed Amulet: Choose your next item!");
         EventBus.Publish(blurbEvent);
+
 
         if (EndlessModeManager.Instance != null) EndlessModeManager.Instance.BuildOrRefreshBattleItemButtons();
     }
@@ -2753,6 +2878,12 @@ public void ReviveBoss()
 
         isPlayerCommandPhase = false;
         ConsumeBideTurn();
+        if (!usedBlessedAmuletThisTurn && hero != null)
+        {
+            bool isEndless = currentGameMode == GameMode.Endless;
+            hero.activeCoverageShield = RitualData.GetCoverageItemShield(isEndless);
+            hero.activeCoverageEvades = RitualData.HasCoverageEvade(isEndless) ? 1 : 0;
+        }
 
         UpdateSoulMeterUI(isPlayerTurn: false);
         if (attackOptionsParent != null) attackOptionsParent.SetActive(false);
@@ -2820,6 +2951,13 @@ public void ReviveBoss()
             Destroy(effect);
         }
     }
+    private bool CanInflictParalysisOnBoss()
+    {
+        if (currentGameMode == GameMode.Endless && currentTurn == 1) return false;
+        if (bossParalysisImmunityTurns > 0) return false;
+        return hero.GetParalysisTurnsRemaining() <= 0 && hero.burning <= 0;
+    }
+
 
     public void ExecuteHealingOrCureItem(EndlessItemDefinition itemDef)
     {

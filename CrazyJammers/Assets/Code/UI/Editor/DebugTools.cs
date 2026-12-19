@@ -100,11 +100,18 @@ public static class DebugTools
         RefreshShopBadgesUIIfPlaying();
         Debug.Log($"[DebugTools] All Badges LOCKED (CurrentRank={EndlessRankData.CurrentRank}).");
     }
+    [MenuItem("Debug Tools/Rituals/Reset All Rituals")]
+public static void ResetAllRituals()
+{
+    RitualData.ResetAllRituals();
+    Debug.Log("[DebugTools] All Rituals reset to Level 0.");
+}
 
     [MenuItem("Debug Tools/Wipe ALL Save Data (Hard Reset)")]
     public static void WipeAllPlayerPrefs()
     {
         PlayerPrefs.DeleteAll();
+        ResetAllRituals();
         PlayerPrefs.DeleteKey("FirstEndlessIntroShown");
         PlayerPrefs.DeleteKey("EndlessModeUnlocked");
         PlayerPrefs.DeleteKey("FirstEndlessNotifShown");
